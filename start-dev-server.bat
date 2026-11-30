@@ -42,8 +42,8 @@ if not exist "frontend\node_modules" (
 
 set "API_BASE=http://%DEV_PROXY_HOST%:%BACKEND_PORT%"
 set "WS_BASE=ws://%DEV_PROXY_HOST%:%BACKEND_PORT%"
-echo Starting Django at %SERVER_IP%:%BACKEND_PORT% ...
-start "Orbito Django (%BACKEND_PORT%)" /D "%ROOT%backend" cmd /k "call .venv\Scripts\activate.bat && python manage.py runserver %SERVER_IP%:%BACKEND_PORT%"
+echo Applying database migrations before starting Django...
+start "Orbito Django (%BACKEND_PORT%)" /D "%ROOT%backend" cmd /k "call .venv\Scripts\activate.bat && python manage.py migrate --noinput && echo Starting Django at %SERVER_IP%:%BACKEND_PORT% && python manage.py runserver %SERVER_IP%:%BACKEND_PORT%"
 
 echo Starting Vite at %SERVER_IP%:%FRONTEND_PORT% ...
 start "Orbito Vite (%FRONTEND_PORT%)" /D "%ROOT%frontend" cmd /k "set API_PROXY=%API_BASE% && set WS_PROXY=%WS_BASE% && npm run dev -- --host %SERVER_IP% --port %FRONTEND_PORT%"

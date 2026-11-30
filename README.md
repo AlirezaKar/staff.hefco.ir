@@ -50,8 +50,9 @@ windows. It reads server bind and port settings (`SERVER_IP`, `BACKEND_PORT`,
 local root `.env` override those defaults. It activates `backend/.venv` and
 points Vite at the configured API port. `cli.bat` uses the same settings for
 its server stop/info shortcuts. The backend uses
-`backend/.env` (created from `backend/.env.example` on first run); the root
-`.env` remains reserved for Docker Compose.
+`backend/.env` (created from `backend/.env.example` on first run); startup
+runs `manage.py migrate --noinput` before Django so newly added fields are
+present in existing databases. The root `.env` remains reserved for Docker Compose.
 
 ```bash
 # backend
