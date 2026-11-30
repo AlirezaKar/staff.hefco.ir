@@ -1,7 +1,11 @@
 
 import os
 from pathlib import Path
+from dotenv import load_dotenv
+
 BASE_DIR=Path(__file__).resolve().parent.parent.parent
+# Load backend/.env for local settings; the repository-root .env is reserved for Docker.
+load_dotenv(BASE_DIR / ".env", override=False)
 SECRET_KEY=os.environ.get("DJANGO_SECRET_KEY","dev-insecure-change-me")
 DEBUG=os.environ.get("DJANGO_DEBUG","True")=="True"
 ALLOWED_HOSTS=os.environ.get("ALLOWED_HOSTS","*").split(",")

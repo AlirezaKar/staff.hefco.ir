@@ -44,19 +44,29 @@ full stack, **3** tests, **4** seed demo data, **5** stop local servers,
 
 ### Manual local development
 
+On Windows, run `start-dev-server.bat` to launch Django and Vite in separate
+windows. It uses `backend/.env` (created from `backend/.env.example` on first
+run), activates `backend/.venv`, starts Django on port 8000, and points Vite at
+that API. The root `.env` remains reserved for Docker Compose.
+
 ```bash
 # backend
 cd backend
 python3 -m venv .venv && .venv/bin/pip install -r requirements/dev.txt
+cp .env.example .env
 .venv/bin/python manage.py migrate
 .venv/bin/python manage.py seed_demo
-.venv/bin/python -m uvicorn config.asgi:application --host 0.0.0.0 --port 8001 --reload
+.venv/bin/python manage.py runserver 0.0.0.0:8000
 
 # frontend (second terminal)
 cd frontend
 npm install
-npm run dev            # http://localhost:5173, proxies /api and /ws to :8001
+npm run dev            # http://localhost:5173, proxies /api and /ws to :8000
 ```
+
+The Windows `start.bat` menu also provides backend/frontend tests, demo seeding,
+`migrate`, `makemigrations`, `createsuperuser`, `collectstatic`, `check`, and
+`shell` shortcuts.
 
 ### Docker Compose
 
