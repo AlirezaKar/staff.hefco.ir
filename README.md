@@ -45,9 +45,12 @@ full stack, **3** tests, **4** seed demo data, **5** stop local servers,
 ### Manual local development
 
 On Windows, run `start-dev-server.bat` to launch Django and Vite in separate
-windows. It uses `backend/.env` (created from `backend/.env.example` on first
-run), activates `backend/.venv`, starts Django on port 8000, and points Vite at
-that API. The root `.env` remains reserved for Docker Compose.
+windows. It reads the server bind address and ports from the root `.env.sample`
+(`SERVER_IP`, `BACKEND_PORT`, `FRONTEND_PORT`, `DEV_PROXY_HOST`), activates
+`backend/.venv`, and points Vite at the configured API port. `cli.bat` reads the
+same settings for its server stop/info shortcuts. The backend uses
+`backend/.env` (created from `backend/.env.example` on first run); the root
+`.env` remains reserved for Docker Compose.
 
 ```bash
 # backend

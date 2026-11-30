@@ -2,6 +2,7 @@
 setlocal EnableExtensions
 cd /d "%~dp0"
 title Orbito HR - Development and Django Tools
+call :load_dev_config
 
 :menu
 cls
@@ -22,7 +23,7 @@ echo    [8] Collect static files (collectstatic)
 echo    [9] Django system check
  echo   [10] Django shell
  echo.
-echo    [11] Stop local development servers (ports 5173 and 8000)
+echo    [11] Stop local development servers (ports %FRONTEND_PORT% and %BACKEND_PORT%)
 echo    [12] Show local URLs and demo login
  echo    [0] Exit
 echo.
@@ -139,9 +140,9 @@ pause
 goto menu
 
 :stop
-echo Stopping local servers listening on ports 5173 and 8000...
-for /f "tokens=5" %%a in ('netstat -ano ^| findstr :5173 ^| findstr LISTENING') do taskkill /PID %%a /F >nul 2>nul
-for /f "tokens=5" %%a in ('netstat -ano ^| findstr :8000 ^| findstr LISTENING') do taskkill /PID %%a /F >nul 2>nul
+echo Stopping local servers listening on ports %FRONTEND_PORT% and %BACKEND_PORT%...
+for /f "tokens=5" %%a in ('netstat -ano ^| findstr :%FRONTEND_PORT% ^| findstr LISTENING') do taskkill /PID %%a /F >nul 2>nul
+for /f "tokens=5" %%a in ('netstat -ano ^| findstr :%BACKEND_PORT% ^| findstr LISTENING') do taskkill /PID %%a /F >nul 2>nul
 echo Done.
 pause
 goto menu
@@ -149,9 +150,10 @@ goto menu
 :info
 cls
 echo Local development URLs
-echo   Website:      http://localhost:5173
-echo   API:          http://localhost:8000/api/
-echo   Django admin: http://localhost:8000/admin/
+echo   Website:      http://localhost:%FRONTEND_PORT%
+echo   API:          http://localhost:%BACKEND_PORT%/api/
+echo   Django admin: http://localhost:%BACKEND_PORT%/admin/
+echo   Bind address: %SERVER_IP%
 echo.
 echo Demo password: demo1234
 echo   aria   CEO
@@ -162,6 +164,14 @@ echo   diego  Team Member
 echo   sara   Team Member
 pause
 goto menu
+
+:load_dev_config
+set "SERVER_IP=0.0.0.0"
+set "BACKEND_PORT=8000"
+set "FRONTEND_PORT=5173"
+set "DEV_PROXY_HOST=127.0.0.1"
+if exist ".env.sample" for /f "usebackq eol=# tokens=1,* delims==" %%A in (".env.sample") do set "%%A=%%B"
+exit /b 0
 
 :check_backend_env
 if not exist "backend\.env" (
