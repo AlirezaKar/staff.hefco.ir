@@ -25,6 +25,16 @@ echo    [9] Django system check
  echo.
 echo    [11] Stop local development servers (ports %FRONTEND_PORT% and %BACKEND_PORT%)
 echo    [12] Show local URLs and demo login
+ echo.
+echo    Git management (commands operate on the current branch)
+echo    [13] Git status and current branch
+echo    [14] List local and origin branches
+ echo   [15] Fetch origin
+ echo   [16] Fetch all remotes
+ echo   [17] Pull origin branch into current branch (fast-forward only)
+echo    [18] Push current branch to origin
+ echo   [19] Show recent commits
+ echo   [20] Show working-tree diff
  echo    [0] Exit
 echo.
 set /p choice="Select an option: "
@@ -41,6 +51,14 @@ if "%choice%"=="9" goto check
 if "%choice%"=="10" goto shell
 if "%choice%"=="11" goto stop
 if "%choice%"=="12" goto info
+if "%choice%"=="13" goto git_status
+if "%choice%"=="14" goto git_branches
+if "%choice%"=="15" goto git_fetch_origin
+if "%choice%"=="16" goto git_fetch_all
+if "%choice%"=="17" goto git_pull_branch
+if "%choice%"=="18" goto git_push_current
+if "%choice%"=="19" goto git_log
+if "%choice%"=="20" goto git_diff
 if "%choice%"=="0" goto end
 goto menu
 
@@ -164,6 +182,110 @@ echo   diego  Team Member
 echo   sara   Team Member
 pause
 goto menu
+
+:git_status
+call :check_git
+if errorlevel 1 goto menu
+git status --short --branch
+echo.
+git branch --show-current
+pause
+goto menu
+
+:git_branches
+call :check_git
+if errorlevel 1 goto menu
+echo Local branches:
+git branch
+echo.
+echo Remote branches:
+git branch -r
+pause
+goto menu
+
+:git_fetch_origin
+call :check_git
+if errorlevel 1 goto menu
+git fetch origin
+pause
+goto menu
+
+:git_fetch_all
+call :check_git
+if errorlevel 1 goto menu
+git fetch --all
+pause
+goto menu
+
+:git_pull_branch
+call :check_git
+if errorlevel 1 goto menu
+echo Remote branches available (run Fetch first if this list is outdated):
+git branch -r
+set "gitBranch="
+set /p gitBranch="Enter an origin branch name (without origin/): "
+if not defined gitBranch goto menu
+git show-ref --verify --quiet "refs/remotes/origin/%gitBranch%"
+if errorlevel 1 (
+    echo ERROR: origin/%gitBranch% is not a known remote branch. Fetch origin and try again.
+    pause
+    goto menu
+)
+echo.
+echo This will fast-forward the CURRENT branch from origin/%gitBranch% (no branch switch).
+set "gitConfirm="
+set /p gitConfirm="Continue? [y/N]: "
+if /i not "%gitConfirm%"=="y" goto menu
+git pull --ff-only origin "%gitBranch%"
+pause
+goto menu
+
+:git_push_current
+call :check_git
+if errorlevel 1 goto menu
+for /f "delims=" %%B in ('git branch --show-current') do set "gitCurrentBranch=%%B"
+if not defined gitCurrentBranch (
+    echo ERROR: Detached HEAD; cannot determine a branch to push.
+    pause
+    goto menu
+)
+echo Pushing current branch: %gitCurrentBranch%
+set "gitConfirm="
+set /p gitConfirm="Push to origin? [y/N]: "
+if /i not "%gitConfirm%"=="y" goto menu
+git push origin "%gitCurrentBranch%"
+pause
+goto menu
+
+:git_log
+call :check_git
+if errorlevel 1 goto menu
+git log -10 --oneline --decorate
+pause
+goto menu
+
+:git_diff
+call :check_git
+if errorlevel 1 goto menu
+git diff --stat
+git diff --
+pause
+goto menu
+
+:check_git
+where git >nul 2>nul
+if errorlevel 1 (
+    echo ERROR: Git was not found in PATH.
+    pause
+    exit /b 1
+)
+git rev-parse --is-inside-work-tree >nul 2>nul
+if errorlevel 1 (
+    echo ERROR: Current directory is not inside a Git repository.
+    pause
+    exit /b 1
+)
+exit /b 0
 
 :load_dev_config
 set "SERVER_IP=0.0.0.0"
