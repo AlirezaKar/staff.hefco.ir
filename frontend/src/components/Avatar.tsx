@@ -1,4 +1,4 @@
-export function Avatar({ name, initials }: { name?: string; initials?: string }) {
+export function Avatar({ name, initials, src }: { name?: string; initials?: string; src?: string | null }) {
   const text =
     initials ||
     (name || '?')
@@ -9,8 +9,8 @@ export function Avatar({ name, initials }: { name?: string; initials?: string })
       .join('')
       .toUpperCase()
   return (
-    <span className="av" title={name}>
-      {text}
+    <span className={`av${src ? ' av-image' : ''}`} title={name}>
+      {src ? <img src={src} alt={name ? `${name} profile` : 'Profile'} /> : text}
     </span>
   )
 }

@@ -11,6 +11,7 @@ import MessagesPage from '../pages/MessagesPage'
 import MeetingsPage from '../pages/MeetingsPage'
 import ReportsPage from '../pages/ReportsPage'
 import SettingsPage from '../pages/SettingsPage'
+import ProfilePage from '../pages/ProfilePage'
 import SearchPage from '../pages/SearchPage'
 import MeetingRoomPage from '../pages/MeetingRoomPage'
 
@@ -51,6 +52,7 @@ export default function App() {
                 <Route path="/meetings/:meetingId/room" element={<MeetingRoomPage />} />
                 <Route path="/reports" element={<ReportsPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
+                <Route path="/profile" element={<ProfilePage />} />
                 <Route path="/search" element={<SearchPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Route>

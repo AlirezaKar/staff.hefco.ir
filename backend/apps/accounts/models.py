@@ -9,6 +9,7 @@ class Position(models.TextChoices):
 class User(AbstractUser):
     position=models.CharField(max_length=20,choices=Position.choices,default=Position.MEMBER)
     phone=models.CharField(max_length=30,blank=True)
+    profile_picture=models.ImageField(upload_to="profile-pictures/",blank=True,null=True)
     manager=models.ForeignKey("self",null=True,blank=True,on_delete=models.SET_NULL,related_name="reports")
     class Meta: ordering=["username"]
     @property

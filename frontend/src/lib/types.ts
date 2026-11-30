@@ -11,8 +11,10 @@ export interface User {
   initials: string
   position: Position
   phone?: string
+  profile_picture?: string | null
   manager?: number | null
   is_superuser?: boolean
+  date_joined?: string
 }
 
 export interface Membership {

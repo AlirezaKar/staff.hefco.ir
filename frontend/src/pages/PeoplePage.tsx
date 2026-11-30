@@ -103,7 +103,7 @@ export default function PeoplePage() {
             return (
               <div className="tr" key={p.id}>
                 <span className="person">
-                  <Avatar name={p.full_name} initials={p.initials} />
+                  <Avatar name={p.full_name} initials={p.initials} src={p.profile_picture} />
                   {p.full_name || p.username}
                 </span>
                 <span>{ms.map((m) => teams.find((x) => x.id === m.team)?.name).filter(Boolean).join(', ') || '—'}</span>

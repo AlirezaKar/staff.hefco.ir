@@ -140,14 +140,17 @@ export default function MessagesPage() {
                       <div className="setting" key={key} style={{ padding: '9px 0' }}>
                         <span style={{ fontSize: 11.5 }}>{label}</span>
                         <button
-                          className={`switch ${on ? '' : 'off'}`}
-                          aria-pressed={on}
+                          type="button"
+                          role="switch"
+                          aria-label={label}
+                          className={`switch ${on ? 'on' : 'off'}`}
+                          aria-checked={on}
                           onClick={async () => {
                             await updateRoom(active.id, { permissions: { ...active.permissions, [key]: !on } })
                             toast('Permission updated')
                             reloadRooms()
                           }}
-                        />
+                        ><span /></button>
                       </div>
                     )
                   })}

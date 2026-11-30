@@ -16,6 +16,22 @@ class AuthTests(TestCase):
         c=APIClient(); r=c.post("/api/auth/login/",{"username":"aria","password":"demo1234"},format="json")
         self.assertEqual(r.status_code,200); self.assertIn("access",r.data); self.assertIn("refresh_token",r.cookies)
         self.assertTrue(r.cookies["refresh_token"].get("httponly") or r.cookies["refresh_token"].value)
+    def test_user_can_upload_profile_picture(self):
+        from io import BytesIO
+        from tempfile import TemporaryDirectory
+        from PIL import Image
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from django.test import override_settings
+        image = Image.new("RGB", (12, 12), color="green")
+        buffer = BytesIO(); image.save(buffer, format="PNG")
+        upload = SimpleUploadedFile("avatar.png", buffer.getvalue(), content_type="image/png")
+        c = APIClient(); c.force_authenticate(self.member)
+        with TemporaryDirectory() as media_root, override_settings(MEDIA_ROOT=media_root):
+            response = c.patch(f"/api/accounts/{self.member.id}/", {"profile_picture": upload}, format="multipart")
+            self.assertEqual(response.status_code, 200, response.data)
+            self.assertIn("profile-pictures/", response.data["profile_picture"])
+            self.member.refresh_from_db()
+            self.assertTrue(self.member.profile_picture.name.endswith("avatar.png"))
     def test_member_task_goes_to_pending_approval_without_assignees(self):
         c=APIClient(); c.force_authenticate(self.member)
         r=c.post("/api/tasks/",{"title":"Member task","team":self.team.id,"description":"x","assignees":[self.member.id]},format="json")

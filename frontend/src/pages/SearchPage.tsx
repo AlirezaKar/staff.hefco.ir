@@ -49,7 +49,7 @@ export default function SearchPage() {
             {data.people.map((p) => (
               <div className="row" key={p.id} style={{ gridTemplateColumns: '1fr 90px' }}>
                 <span className="person">
-                  <Avatar name={p.full_name} initials={p.initials} />
+                  <Avatar name={p.full_name} initials={p.initials} src={p.profile_picture} />
                   <span>
                     <b>{p.full_name}</b>
                     <small>{p.email}</small>

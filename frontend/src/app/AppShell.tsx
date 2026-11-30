@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../features/auth/hooks/useAuth'
 import { useI18n, type DictKey } from '../lib/i18n'
 import { Avatar } from '../components/Avatar'
@@ -13,6 +13,7 @@ const NAV: { to: string; key: DictKey; icon: string }[] = [
   { to: '/messages', key: 'messages', icon: '◌' },
   { to: '/meetings', key: 'meetings', icon: '▣' },
   { to: '/reports', key: 'reports', icon: '◈' },
+  { to: '/profile', key: 'profile', icon: '◉' },
   { to: '/settings', key: 'settings', icon: '⚙' },
 ]
 
@@ -52,13 +53,13 @@ export default function AppShell() {
             </NavLink>
           ))}
         </nav>
-        <div className="profile">
-          <Avatar name={user?.full_name} initials={user?.initials} />
+        <Link to="/profile" className="profile" aria-label="Open my profile">
+          <Avatar name={user?.full_name} initials={user?.initials} src={user?.profile_picture} />
           <div>
             <b>{user?.full_name || user?.username}</b>
             <small className="muted">{POSITION_LABEL[user?.position || 'member']}</small>
           </div>
-        </div>
+        </Link>
       </aside>
       <main className="content">
         <div className="top">
@@ -80,7 +81,7 @@ export default function AppShell() {
             </select>
             <DarkModeToggle />
             <NotificationBell />
-            <Avatar name={user?.full_name} initials={user?.initials} />
+            <Link to="/profile" aria-label="Open my profile"><Avatar name={user?.full_name} initials={user?.initials} src={user?.profile_picture} /></Link>
           </div>
         </div>
         <Outlet />
