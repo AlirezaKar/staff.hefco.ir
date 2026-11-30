@@ -1,0 +1,63 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { AuthProvider, useAuth } from '../features/auth/hooks/useAuth'
+import { I18nProvider } from '../lib/i18n'
+import { ToastProvider } from '../components/Toast'
+import AppShell from './AppShell'
+import LoginPage from '../pages/LoginPage'
+import DashboardPage from '../pages/DashboardPage'
+import TasksPage from '../pages/TasksPage'
+import PeoplePage from '../pages/PeoplePage'
+import MessagesPage from '../pages/MessagesPage'
+import MeetingsPage from '../pages/MeetingsPage'
+import ReportsPage from '../pages/ReportsPage'
+import SettingsPage from '../pages/SettingsPage'
+import SearchPage from '../pages/SearchPage'
+import MeetingRoomPage from '../pages/MeetingRoomPage'
+
+function Protected({ children }: { children: JSX.Element }) {
+  const { user, loading } = useAuth()
+  if (loading) {
+    return (
+      <div style={{ display: 'grid', placeItems: 'center', height: '100vh' }}>
+        <div className="skeleton" style={{ width: 220, height: 14 }} />
+      </div>
+    )
+  }
+  if (!user) return <Navigate to="/login" replace />
+  return children
+}
+
+export default function App() {
+  return (
+    <I18nProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <BrowserRouter>
+            <Routes>
+              <Route path="/login" element={<LoginPage />} />
+              <Route
+                element={
+                  <Protected>
+                    <AppShell />
+                  </Protected>
+                }
+              >
+                <Route path="/" element={<DashboardPage />} />
+                <Route path="/tasks" element={<TasksPage />} />
+                <Route path="/tasks/:taskId" element={<TasksPage />} />
+                <Route path="/people" element={<PeoplePage />} />
+                <Route path="/messages" element={<MessagesPage />} />
+                <Route path="/meetings" element={<MeetingsPage />} />
+                <Route path="/meetings/:meetingId/room" element={<MeetingRoomPage />} />
+                <Route path="/reports" element={<ReportsPage />} />
+                <Route path="/settings" element={<SettingsPage />} />
+                <Route path="/search" element={<SearchPage />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Route>
+            </Routes>
+          </BrowserRouter>
+        </AuthProvider>
+      </ToastProvider>
+    </I18nProvider>
+  )
+}

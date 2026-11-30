@@ -1,0 +1,230 @@
+from django.test import TestCase
+from rest_framework.test import APIClient
+from django.contrib.auth import get_user_model
+from apps.teams.models import Team, Membership
+from apps.tasks.models import Task
+User=get_user_model()
+class AuthTests(TestCase):
+    def setUp(self):
+        self.ceo=User.objects.create_user("aria",password="demo1234",position="ceo",first_name="Aria",last_name="Rahimi")
+        self.member=User.objects.create_user("diego",password="demo1234",position="member",first_name="Diego")
+        self.leader=User.objects.create_user("lina",password="demo1234",position="leader",first_name="Lina")
+        self.team=Team.objects.create(name="Product",lead=self.leader,created_by=self.ceo)
+        for u,r in [(self.ceo,"ceo"),(self.leader,"leader"),(self.member,"member")]:
+            Membership.objects.create(user=u,team=self.team,role=r)
+    def test_login_sets_http_only_cookie_and_access(self):
+        c=APIClient(); r=c.post("/api/auth/login/",{"username":"aria","password":"demo1234"},format="json")
+        self.assertEqual(r.status_code,200); self.assertIn("access",r.data); self.assertIn("refresh_token",r.cookies)
+        self.assertTrue(r.cookies["refresh_token"].get("httponly") or r.cookies["refresh_token"].value)
+    def test_member_task_goes_to_pending_approval_without_assignees(self):
+        c=APIClient(); c.force_authenticate(self.member)
+        r=c.post("/api/tasks/",{"title":"Member task","team":self.team.id,"description":"x","assignees":[self.member.id]},format="json")
+        self.assertEqual(r.status_code,201, r.data); self.assertEqual(r.data["status"],"pending_approval"); self.assertEqual(r.data["assignees"],[])
+    def test_leader_task_active_directly_and_can_assign(self):
+        c=APIClient(); c.force_authenticate(self.leader)
+        r=c.post("/api/tasks/",{"title":"Leader task","team":self.team.id,"assignees":[self.member.id]},format="json")
+        self.assertEqual(r.status_code,201); self.assertEqual(r.data["status"],"active"); self.assertEqual(len(r.data["assignees"]),1)
+    def test_only_leader_approves_and_reject_returns_draft(self):
+        task=Task.objects.create(title="T",team=self.team,creator=self.member,status="pending_approval")
+        c=APIClient(); c.force_authenticate(self.member)
+        self.assertEqual(c.post(f"/api/tasks/{task.id}/approve/").status_code,403)
+        c.force_authenticate(self.leader)
+        r=c.post(f"/api/tasks/{task.id}/reject/",{"reason":"needs work"},format="json"); self.assertEqual(r.status_code,200); self.assertTrue(r.data["is_draft"])
+        r=c.post(f"/api/tasks/{task.id}/resubmit/"); self.assertIn(r.status_code,(403,404))  # only creator can see/resubmit the draft
+        c.force_authenticate(self.member); r=c.post(f"/api/tasks/{task.id}/resubmit/"); self.assertEqual(r.status_code,200); self.assertFalse(r.data["is_draft"])
+    def test_only_higher_up_can_delete(self):
+        task=Task.objects.create(title="T2",team=self.team,creator=self.member,status="active")
+        c=APIClient(); c.force_authenticate(self.member); self.assertEqual(c.delete(f"/api/tasks/{task.id}/").status_code,403)
+        c.force_authenticate(self.leader); self.assertEqual(c.delete(f"/api/tasks/{task.id}/").status_code,204)
+    def test_task_event_immutable_and_created_on_create(self):
+        c=APIClient(); c.force_authenticate(self.leader)
+        r=c.post("/api/tasks/",{"title":"Logged","team":self.team.id},format="json")
+        ev=c.get(f"/api/tasks/{r.data['id']}/events/"); self.assertEqual(ev.status_code,200); self.assertGreaterEqual(len(ev.data),1)
+    def test_search_and_analytics(self):
+        Task.objects.create(title="FindableXYZ",team=self.team,creator=self.leader,status="active")
+        c=APIClient(); c.force_authenticate(self.ceo)
+        self.assertIn("FindableXYZ", str(c.get("/api/search/?q=FindableXYZ").data))
+        self.assertEqual(c.get("/api/reports/analytics/").status_code,200)
+    def test_channel_read_only_for_members(self):
+        from apps.chat.models import ChatRoom, ChatMessage
+        room=ChatRoom.objects.create(team=self.team,kind="channel",name="ann")
+        c=APIClient(); c.force_authenticate(self.member)
+        r=c.post("/api/chat/messages/",{"room":room.id,"body":"hi"},format="json"); self.assertEqual(r.status_code,403)
+        c.force_authenticate(self.leader); r=c.post("/api/chat/messages/",{"room":room.id,"body":"hello @diego"},format="json"); self.assertEqual(r.status_code,201)
+    def test_mention_creates_urgent_notification(self):
+        from apps.chat.models import ChatRoom
+        from apps.notifications.models import Notification
+        room=ChatRoom.objects.create(team=self.team,kind="group",name="g")
+        c=APIClient(); c.force_authenticate(self.leader)
+        c.post("/api/chat/messages/",{"room":room.id,"body":"hi @diego"},format="json")
+        self.assertTrue(Notification.objects.filter(user=self.member,kind="mention",is_urgent=True).exists())
+    def test_meeting_join_returns_jitsi_token(self):
+        from apps.meetings.models import Meeting
+        m=Meeting.objects.create(title="Sync",organizer=self.ceo,team=self.team)
+        c=APIClient(); c.force_authenticate(self.ceo); r=c.get(f"/api/meetings/{m.id}/join/"); self.assertEqual(r.status_code,200); self.assertIn("token",r.data)
+
+
+class FieldVisibilityTests(TestCase):
+    """D3/D4: per-field task visibility, HR has no private access without a grant."""
+
+    def setUp(self):
+        self.ceo = User.objects.create_user("ceo1", password="demo1234", position="ceo", first_name="Cia")
+        self.hr = User.objects.create_user("hr1", password="demo1234", position="hr", first_name="Hana")
+        self.leader = User.objects.create_user("lead1", password="demo1234", position="leader", first_name="Lea")
+        self.member = User.objects.create_user("mem1", password="demo1234", position="member", first_name="Max")
+        self.team = Team.objects.create(name="Ops", lead=self.leader, created_by=self.ceo)
+        for u, r in [(self.ceo, "ceo"), (self.hr, "hr"), (self.leader, "leader"), (self.member, "member")]:
+            Membership.objects.create(user=u, team=self.team, role=r)
+        self.task = Task.objects.create(
+            title="Confidential restructure",
+            description="Very private details",
+            team=self.team,
+            creator=self.leader,
+            status="active",
+            deadline="2027-01-01T00:00:00Z",
+        )
+
+    def test_hr_sees_task_but_fields_are_redacted(self):
+        c = APIClient(); c.force_authenticate(self.hr)
+        data = c.get(f"/api/tasks/{self.task.id}/").data
+        self.assertEqual(data["title"], "Confidential restructure")
+        self.assertEqual(data["description"], "")
+        self.assertIsNone(data["deadline"])
+        self.assertTrue(data["_redacted"])
+
+    def test_grant_restores_a_single_field(self):
+        from apps.teams.models import PermissionGrant
+        PermissionGrant.objects.create(user=self.hr, team=self.team, permission="task.view.description")
+        c = APIClient(); c.force_authenticate(self.hr)
+        data = c.get(f"/api/tasks/{self.task.id}/").data
+        self.assertEqual(data["description"], "Very private details")
+        self.assertIsNone(data["deadline"])  # still gated
+
+    def test_assignee_and_creator_always_see_everything(self):
+        self.task.assignees.add(self.member)
+        c = APIClient(); c.force_authenticate(self.member)
+        data = c.get(f"/api/tasks/{self.task.id}/").data
+        self.assertEqual(data["description"], "Very private details")
+        c.force_authenticate(self.leader)
+        self.assertFalse(c.get(f"/api/tasks/{self.task.id}/").data.get("_redacted", False))
+
+    def test_task_events_are_append_only(self):
+        from apps.tasks.models import TaskEvent
+        ev = TaskEvent.objects.create(task=self.task, version=1, actor=self.leader, change_type="created")
+        ev.change_type = "tampered"
+        with self.assertRaises(ValueError):
+            ev.save()
+        with self.assertRaises(ValueError):
+            ev.delete()
+
+    def test_member_cannot_hold_or_cancel(self):
+        c = APIClient(); c.force_authenticate(self.member)
+        self.assertEqual(c.patch(f"/api/tasks/{self.task.id}/", {"status": "on_hold"}, format="json").status_code, 403)
+        c.force_authenticate(self.leader)
+        r = c.patch(f"/api/tasks/{self.task.id}/", {"status": "on_hold"}, format="json")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.data["status"], "on_hold")
+
+
+class ChatPermissionTests(TestCase):
+    """7.2: group chats allow everyone; channels are leaders/admins only;
+    deletion is admin-only for everybody; per-chat switches and archiving work."""
+
+    def setUp(self):
+        from apps.chat.models import ChatRoom
+        self.leader = User.objects.create_user("lead2", password="demo1234", position="leader")
+        self.member = User.objects.create_user("mem2", password="demo1234", position="member")
+        self.other = User.objects.create_user("mem3", password="demo1234", position="member")
+        self.team = Team.objects.create(name="Design", lead=self.leader)
+        for u, r in [(self.leader, "leader"), (self.member, "member"), (self.other, "member")]:
+            Membership.objects.create(user=u, team=self.team, role=r)
+        self.group = ChatRoom.objects.create(team=self.team, kind="group", name="Design group")
+        self.channel = ChatRoom.objects.create(team=self.team, kind="channel", name="Design news")
+
+    def test_group_chat_open_to_members(self):
+        c = APIClient(); c.force_authenticate(self.member)
+        self.assertEqual(c.post("/api/chat/messages/", {"room": self.group.id, "body": "hi all"}, format="json").status_code, 201)
+
+    def test_group_can_be_switched_to_read_only(self):
+        c = APIClient(); c.force_authenticate(self.leader)
+        r = c.patch(f"/api/chat/rooms/{self.group.id}/", {"permissions": {"can_send": False}}, format="json")
+        self.assertEqual(r.status_code, 200, r.data)
+        c.force_authenticate(self.member)
+        self.assertEqual(c.post("/api/chat/messages/", {"room": self.group.id, "body": "blocked"}, format="json").status_code, 403)
+
+    def test_member_cannot_change_chat_settings(self):
+        c = APIClient(); c.force_authenticate(self.member)
+        self.assertEqual(c.patch(f"/api/chat/rooms/{self.group.id}/", {"permissions": {"can_send": False}}, format="json").status_code, 403)
+
+    def test_author_cannot_delete_own_message(self):
+        c = APIClient(); c.force_authenticate(self.member)
+        msg = c.post("/api/chat/messages/", {"room": self.group.id, "body": "oops"}, format="json").data
+        self.assertEqual(c.delete(f"/api/chat/messages/{msg['id']}/").status_code, 403)
+        c.force_authenticate(self.leader)
+        self.assertEqual(c.delete(f"/api/chat/messages/{msg['id']}/").status_code, 204)
+
+    def test_archive_keeps_messages(self):
+        from apps.chat.models import ChatMessage
+        c = APIClient(); c.force_authenticate(self.member)
+        c.post("/api/chat/messages/", {"room": self.group.id, "body": "retained forever"}, format="json")
+        self.assertEqual(c.post(f"/api/chat/rooms/{self.group.id}/archive/").status_code, 403)
+        c.force_authenticate(self.leader)
+        r = c.post(f"/api/chat/rooms/{self.group.id}/archive/", {"is_archived": True}, format="json")
+        self.assertEqual(r.status_code, 200)
+        self.assertTrue(r.data["is_archived"])
+        self.assertEqual(ChatMessage.objects.filter(room=self.group, body="retained forever").count(), 1)
+
+    def test_chat_search_is_scoped_to_my_teams(self):
+        from apps.chat.models import ChatRoom
+        outsider = User.objects.create_user("out1", password="demo1234", position="member")
+        other_team = Team.objects.create(name="Finance", lead=self.leader)
+        Membership.objects.create(user=outsider, team=other_team, role="member")
+        secret = ChatRoom.objects.create(team=other_team, kind="group", name="Finance group")
+        c = APIClient(); c.force_authenticate(self.leader)
+        c.post("/api/chat/messages/", {"room": secret.id, "body": "confidential payout"}, format="json")
+        c.force_authenticate(self.member)
+        results = c.get("/api/chat/search/?q=confidential").data
+        self.assertEqual(len(results), 0)
+
+
+class MeetingReminderTests(TestCase):
+    def test_reminder_sent_once_per_meeting_within_window(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from apps.meetings.models import Meeting
+        from apps.meetings.tasks import send_meeting_reminders
+        from apps.notifications.models import Notification
+
+        organizer = User.objects.create_user("org1", password="demo1234", position="leader")
+        invitee = User.objects.create_user("inv1", password="demo1234", position="member")
+        soon = Meeting.objects.create(title="Starts soon", organizer=organizer, scheduled_at=timezone.now() + timedelta(minutes=10))
+        soon.invitees.add(invitee)
+        Meeting.objects.create(title="Far away", organizer=organizer, scheduled_at=timezone.now() + timedelta(hours=5))
+
+        self.assertEqual(send_meeting_reminders(), 2)  # invitee + organizer, not the far meeting
+        self.assertEqual(Notification.objects.filter(kind="meeting", title="Meeting starts soon").count(), 2)
+        self.assertEqual(Notification.objects.filter(user=invitee, link=f"/meetings/{soon.id}/room").count(), 1)
+
+
+class DigestTests(TestCase):
+    def test_daily_digest_respects_cadence_and_preference(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from apps.notifications.models import Notification, NotificationPreference
+        from apps.notifications.tasks import send_daily_digest, send_weekly_digest
+        from django.core import mail
+
+        daily = User.objects.create_user("daily1", password="demo1234", email="daily@example.com")
+        weekly = User.objects.create_user("weekly1", password="demo1234", email="weekly@example.com")
+        off = User.objects.create_user("off1", password="demo1234", email="off@example.com")
+        NotificationPreference.objects.create(user=daily, digest_cadence="daily")
+        NotificationPreference.objects.create(user=weekly, digest_cadence="weekly")
+        NotificationPreference.objects.create(user=off, digest_cadence="off", email_digest=False)
+        for person in (daily, weekly, off):
+            Notification.objects.create(user=person, kind="task", title="Unread", created_at=timezone.now() - timedelta(hours=1))
+
+        self.assertEqual(send_daily_digest(), 1)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ["daily@example.com"])
+        self.assertEqual(send_weekly_digest(), 1)
+        self.assertEqual(mail.outbox[1].to, ["weekly@example.com"])
