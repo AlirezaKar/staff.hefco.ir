@@ -292,7 +292,18 @@ set "SERVER_IP=0.0.0.0"
 set "BACKEND_PORT=8000"
 set "FRONTEND_PORT=5173"
 set "DEV_PROXY_HOST=127.0.0.1"
-if exist ".env.sample" for /f "usebackq eol=# tokens=1,* delims==" %%A in (".env.sample") do set "%%A=%%B"
+if exist ".env.example" for /f "usebackq eol=# tokens=1,* delims==" %%A in (".env.example") do (
+    if /i "%%A"=="SERVER_IP" set "SERVER_IP=%%B"
+    if /i "%%A"=="BACKEND_PORT" set "BACKEND_PORT=%%B"
+    if /i "%%A"=="FRONTEND_PORT" set "FRONTEND_PORT=%%B"
+    if /i "%%A"=="DEV_PROXY_HOST" set "DEV_PROXY_HOST=%%B"
+)
+if exist ".env" for /f "usebackq eol=# tokens=1,* delims==" %%A in (".env") do (
+    if /i "%%A"=="SERVER_IP" set "SERVER_IP=%%B"
+    if /i "%%A"=="BACKEND_PORT" set "BACKEND_PORT=%%B"
+    if /i "%%A"=="FRONTEND_PORT" set "FRONTEND_PORT=%%B"
+    if /i "%%A"=="DEV_PROXY_HOST" set "DEV_PROXY_HOST=%%B"
+)
 exit /b 0
 
 :check_backend_env

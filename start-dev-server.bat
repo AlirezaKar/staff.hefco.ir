@@ -4,17 +4,23 @@ set "ROOT=%~dp0"
 cd /d "%ROOT%"
 title Orbito HR - Local Development Servers
 
-REM Read server IP/ports from .env.sample; defaults are applied for missing keys.
-if not exist ".env.sample" (
-    echo ERROR: .env.sample is missing from the project root.
-    pause
-    exit /b 1
+REM Load only development host/port keys. Local .env values override the sample.
+set "SERVER_IP=0.0.0.0"
+set "BACKEND_PORT=8000"
+set "FRONTEND_PORT=5173"
+set "DEV_PROXY_HOST=127.0.0.1"
+if exist ".env.example" for /f "usebackq eol=# tokens=1,* delims==" %%A in (".env.example") do (
+    if /i "%%A"=="SERVER_IP" set "SERVER_IP=%%B"
+    if /i "%%A"=="BACKEND_PORT" set "BACKEND_PORT=%%B"
+    if /i "%%A"=="FRONTEND_PORT" set "FRONTEND_PORT=%%B"
+    if /i "%%A"=="DEV_PROXY_HOST" set "DEV_PROXY_HOST=%%B"
 )
-for /f "usebackq eol=# tokens=1,* delims==" %%A in (".env.sample") do set "%%A=%%B"
-if not defined SERVER_IP set "SERVER_IP=0.0.0.0"
-if not defined BACKEND_PORT set "BACKEND_PORT=8000"
-if not defined FRONTEND_PORT set "FRONTEND_PORT=5173"
-if not defined DEV_PROXY_HOST set "DEV_PROXY_HOST=127.0.0.1"
+if exist ".env" for /f "usebackq eol=# tokens=1,* delims==" %%A in (".env") do (
+    if /i "%%A"=="SERVER_IP" set "SERVER_IP=%%B"
+    if /i "%%A"=="BACKEND_PORT" set "BACKEND_PORT=%%B"
+    if /i "%%A"=="FRONTEND_PORT" set "FRONTEND_PORT=%%B"
+    if /i "%%A"=="DEV_PROXY_HOST" set "DEV_PROXY_HOST=%%B"
+)
 
 if not exist "backend\.env" (
     echo Creating backend\.env from backend\.env.example...
