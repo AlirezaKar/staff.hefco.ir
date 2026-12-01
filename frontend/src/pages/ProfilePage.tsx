@@ -68,14 +68,14 @@ export default function ProfilePage() {
       setEditing(false)
       toast(t('saved'))
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Could not save profile')
+      toast(e instanceof Error ? e.message : t('could_not_save_profile'))
     } finally { setBusy(false) }
   }
 
   const choosePhoto = (file?: File) => {
     if (!file) return
-    if (!file.type.startsWith('image/')) { toast('Choose an image file'); return }
-    if (file.size > 12 * 1024 * 1024) { toast('Image must be smaller than 12 MB'); return }
+    if (!file.type.startsWith('image/')) { toast(t('choose_image_file')); return }
+    if (file.size > 12 * 1024 * 1024) { toast(t('image_too_large')); return }
     setCropReady(false)
     setSource(URL.createObjectURL(file))
     setZoom(1)
@@ -86,7 +86,7 @@ export default function ProfilePage() {
     const canvas = canvasRef.current
     if (!canvas) return
     canvas.toBlob((blob) => {
-      if (!blob) { toast('Could not crop this image'); return }
+      if (!blob) { toast(t('could_not_crop')); return }
       setCropped(new File([blob], 'profile-picture.jpg', { type: 'image/jpeg' }))
       setCropOpen(false)
       if (source) URL.revokeObjectURL(source)
@@ -105,7 +105,7 @@ export default function ProfilePage() {
       setCropped(null)
       toast(t('saved'))
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Could not upload photo')
+      toast(e instanceof Error ? e.message : t('could_not_upload_photo'))
     } finally { setBusy(false) }
   }
 
@@ -156,6 +156,6 @@ export default function ProfilePage() {
       </aside>
     </section>
 
-    {cropOpen && <div className="modal" role="dialog" aria-modal="true" aria-labelledby="crop-title"><div className="modalbox profile-crop-modal"><div className="cardtop"><h2 id="crop-title">{t('crop_title')}</h2></div><div className="crop-preview"><canvas ref={canvasRef} /><img ref={imageRef} src={source ?? ''} alt="Photo crop source" onLoad={() => setCropReady(true)} /></div><label className="crop-zoom">{t('zoom')} <input type="range" min="1" max="3" step="0.01" value={zoom} onChange={(e) => setZoom(Number(e.target.value))} /></label><p className="muted">{t('crop_help')}</p><div className="profile-edit-actions"><button className="btn ghost" onClick={() => { if (source) URL.revokeObjectURL(source); setSource(null); setCropOpen(false) }}>{t('cancel')}</button><button className="btn" onClick={saveCrop}>{t('use_photo')}</button></div></div></div>}
+    {cropOpen && <div className="modal" role="dialog" aria-modal="true" aria-labelledby="crop-title"><div className="modalbox profile-crop-modal"><div className="cardtop"><h2 id="crop-title">{t('crop_title')}</h2></div><div className="crop-preview"><canvas ref={canvasRef} /><img ref={imageRef} src={source ?? ''} alt={t('crop_source_alt')} onLoad={() => setCropReady(true)} /></div><label className="crop-zoom">{t('zoom')} <input type="range" min="1" max="3" step="0.01" value={zoom} onChange={(e) => setZoom(Number(e.target.value))} /></label><p className="muted">{t('crop_help')}</p><div className="profile-edit-actions"><button className="btn ghost" onClick={() => { if (source) URL.revokeObjectURL(source); setSource(null); setCropOpen(false) }}>{t('cancel')}</button><button className="btn" onClick={saveCrop}>{t('use_photo')}</button></div></div></div>}
   </>
 }

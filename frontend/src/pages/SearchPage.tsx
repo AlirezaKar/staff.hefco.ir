@@ -20,7 +20,7 @@ export default function SearchPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Search" title={`“${q}”`} sub={`${data.tasks.length + data.people.length + data.teams.length} results across tasks, people and teams`} />
+      <PageHeader eyebrow={t('search_eyebrow')} title={`“${q}”`} sub={t('search_results_summary').replace('{count}', String(data.tasks.length + data.people.length + data.teams.length))} />
       <div className="grid2" style={{ alignItems: 'start' }}>
         <section className="card">
           <div className="cardtop">
@@ -55,14 +55,14 @@ export default function SearchPage() {
                     <small>{p.email}</small>
                   </span>
                 </span>
-                <span className="muted">{p.position}</span>
+                <span className="muted">{p.position === 'ceo' ? t('role_ceo') : p.position === 'hr' ? t('role_hr') : p.position === 'leader' ? t('role_leader') : t('role_member')}</span>
               </div>
             ))}
             {data.people.length === 0 && <div className="empty">{t('no_data')}</div>}
           </section>
           <section className="card">
             <div className="cardtop">
-              <h2>{t('people')} & teams</h2>
+              <h2>{t('people')}</h2>
               <span className="muted">{data.teams.length}</span>
             </div>
             {data.teams.map((tm) => (
@@ -71,7 +71,7 @@ export default function SearchPage() {
                   <b>{tm.name}</b>
                   <small>{tm.description}</small>
                 </span>
-                <span className="muted">{tm.member_count} ppl</span>
+                <span className="muted">{t('member_count_label').replace('{count}', String(tm.member_count))}</span>
               </div>
             ))}
             {data.teams.length === 0 && <div className="empty">{t('no_data')}</div>}

@@ -16,6 +16,8 @@ export default function MessagesPage() {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<ChatMessage[] | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [roomFilter, setRoomFilter] = useState<'all' | 'channels' | 'groups' | 'archived'>('all')
+  const [roomQuery, setRoomQuery] = useState('')
   const toast = useToast()
 
   const reloadRooms = () =>
@@ -26,7 +28,7 @@ export default function MessagesPage() {
   useEffect(() => {
     void fetchRooms().then((list) => {
       setRooms(list)
-      if (!params.get('room') && list.length) setParams({ room: String(list[0].id) }, { replace: true })
+      if (!params.get('room') && list.length) setParams({ room: String((list.find((room) => !room.is_archived) || list[0]).id) }, { replace: true })
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -34,12 +36,15 @@ export default function MessagesPage() {
   const activeId = Number(params.get('room') || 0)
   const active = rooms.find((r) => r.id === activeId) || rooms[0]
 
-  const channels = useMemo(() => rooms.filter((r) => r.kind === 'channel'), [rooms])
-  const groups = useMemo(() => rooms.filter((r) => r.kind === 'group'), [rooms])
-  const localRoomName = (room: ChatRoom) => {
-    const suffix = room.kind === 'channel' ? ' announcements' : ' group'
-    return room.name.toLowerCase().endsWith(suffix) ? `${room.name.slice(0, -suffix.length)} ${t(room.kind === 'channel' ? 'announcements' : 'group_label')}` : room.name
-  }
+  const shownRooms = useMemo(() => rooms.filter((room) => {
+    const matchesArchive = roomFilter === 'archived' ? room.is_archived : !room.is_archived
+    const matchesKind = roomFilter === 'channels' ? room.kind === 'channel' : roomFilter === 'groups' ? room.kind === 'group' : true
+    return matchesArchive && matchesKind && room.name.toLocaleLowerCase().includes(roomQuery.trim().toLocaleLowerCase())
+  }), [rooms, roomFilter, roomQuery])
+  const channels = useMemo(() => shownRooms.filter((r) => r.kind === 'channel'), [shownRooms])
+  const groups = useMemo(() => shownRooms.filter((r) => r.kind === 'group'), [shownRooms])
+  // Room names are user-created data: never translate or rewrite them.
+  const localRoomName = (room: ChatRoom) => room.name
 
   const isAdmin = (room?: ChatRoom) => {
     if (!room || !user) return false
@@ -68,7 +73,7 @@ export default function MessagesPage() {
 
   return (
     <>
-      <PageHeader eyebrow="People operations" title={t('messages')} sub={t('messages_sub')} />
+      <PageHeader eyebrow={t('nav_collaboration')} title={t('messages')} sub={t('messages_sub')} />
       <form className="toolbar" onSubmit={runSearch}>
         <input className="search" style={{ minWidth: 240 }} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('search_messages')} />
         <button className="btn ghost">{t('search_button')}</button>
@@ -81,7 +86,7 @@ export default function MessagesPage() {
       {results ? (
         <section className="card" style={{ padding: '6px 0' }}>
           <div className="cardtop">
-            <h2>Search results · {results.length}</h2>
+            <h2>{t('search_results_count').replace('{count}', String(results.length))}</h2>
           </div>
           {results.map((m) => (
             <div className="event" key={m.id} style={{ padding: '10px 19px' }}>
@@ -92,20 +97,25 @@ export default function MessagesPage() {
         </section>
       ) : (
         <section className="card chat">
-          <aside className="channels">
-            <h4>{t('channels_label')}</h4>
+          <aside className="channels messages-room-list">
+            <h4>{t('messages')}</h4>
+            <label className="messages-room-search"><span>⌕</span><input value={roomQuery} onChange={(event) => setRoomQuery(event.target.value)} placeholder={t('chat_search')} aria-label={t('chat_search')} /></label>
+            <div className="messages-room-filters" role="group" aria-label={t('messages')}>
+              {(['all','channels','groups','archived'] as const).map((filter) => <button key={filter} className={roomFilter === filter ? 'active' : ''} onClick={() => setRoomFilter(filter)}>{t(({ all: 'filter_all', channels: 'filter_channels', groups: 'filter_groups', archived: 'filter_archived' } as const)[filter])}</button>)}
+            </div>
+            {channels.length > 0 && <h4>{t('channels_label')}</h4>}
             {channels.map((r) => (
               <button key={r.id} className={active?.id === r.id ? 'on' : ''} onClick={() => setParams({ room: String(r.id) })}>
                 # {localRoomName(r)}
               </button>
             ))}
-            <h4>{t('group_chats')}</h4>
+            {groups.length > 0 && <h4>{t('group_chats')}</h4>}
             {groups.map((r) => (
               <button key={r.id} className={active?.id === r.id ? 'on' : ''} onClick={() => setParams({ room: String(r.id) })}>
                 ◌ {localRoomName(r)}
               </button>
             ))}
-            {rooms.length === 0 && <div className="muted" style={{ fontSize: 10.5, padding: 8 }}>{t('no_conversations')}</div>}
+            {shownRooms.length === 0 && <div className="muted" style={{ fontSize: 10.5, padding: 8 }}>{t(roomFilter === 'archived' ? 'no_archived_chats' : 'no_conversations')}</div>}
           </aside>
           {active ? (
             <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>

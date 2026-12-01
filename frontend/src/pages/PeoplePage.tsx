@@ -20,13 +20,6 @@ import {
 } from '../features/teams/api/teamsApi'
 import { createUser } from '../features/auth/api/authApi'
 
-const POSITION_LABEL: Record<string, string> = {
-  ceo: 'CEO',
-  hr: 'HR · People Ops',
-  leader: 'Team Leader',
-  member: 'Member',
-}
-
 export default function PeoplePage() {
   const { user } = useAuth()
   const { t, lang } = useI18n()
@@ -55,13 +48,14 @@ export default function PeoplePage() {
   }, [load])
 
   const leaderName = (id: number | null) => people.find((p) => p.id === id)?.full_name || '—'
+  const positionLabel = (pos: string) => (pos === 'ceo' ? t('role_ceo') : pos === 'hr' ? t('role_hr') : pos === 'leader' ? t('role_leader') : t('role_member'))
   const canAdmin = canManageTeams(user)
   const canManage = isHigherUp(user)
 
   return (
     <>
       <PageHeader
-        eyebrow="People operations"
+        eyebrow={t('people_operations')}
         title={t('directory')}
         sub={t('directory_sub')}
         action={
@@ -75,17 +69,17 @@ export default function PeoplePage() {
       />
       <div className="toolbar">
         <button className={`filter ${tab === 'directory' ? 'on' : ''}`} onClick={() => setTab('directory')}>
-          Directory
+          {t('directory_tab')}
         </button>
         <button className={`filter ${tab === 'teams' ? 'on' : ''}`} onClick={() => setTab('teams')}>
-          Teams & memberships
+          {t('teams_memberships')}
         </button>
         <button className={`filter ${tab === 'org' ? 'on' : ''}`} onClick={() => setTab('org')}>
           {t('org_chart')}
         </button>
         {tab === 'teams' && canAdmin && (
           <button className="btn ghost" style={{ marginInlineStart: 'auto' }} onClick={() => setTeamModal(true)}>
-            + New team
+            {t('new_team')}
           </button>
         )}
       </div>
@@ -107,7 +101,7 @@ export default function PeoplePage() {
                   {p.full_name || p.username}
                 </span>
                 <span>{ms.map((m) => teams.find((x) => x.id === m.team)?.name).filter(Boolean).join(', ') || '—'}</span>
-                <span>{POSITION_LABEL[p.position]}</span>
+                <span>{positionLabel(p.position)}</span>
                 <span className="muted">{p.email || p.username}</span>
               </div>
             )
@@ -125,7 +119,7 @@ export default function PeoplePage() {
                   <div>
                     <h2>{team.name}</h2>
                     <div className="muted" style={{ fontSize: 10.5, marginTop: 2 }}>
-                      {team.description || 'No description'} · Lead: {leaderName(team.lead)} · {team.member_count} active
+                      {team.description || t('no_description')} · {t('lead_label')}: {leaderName(team.lead)} · {t('active_members_count').replace('{count}', String(team.member_count))}
                     </div>
                   </div>
                   {(canAdmin || team.lead === user?.id) && (
@@ -136,10 +130,10 @@ export default function PeoplePage() {
                 </div>
                 <div className="table">
                   <div className="tr">
-                    <b>Member</b>
-                    <b>Role</b>
-                    <b>Joined</b>
-                    <b>Status</b>
+                    <b>{t('member')}</b>
+                    <b>{t('role_label')}</b>
+                    <b>{t('joined')}</b>
+                    <b>{t('status')}</b>
                   </div>
                   {ms.map((m) => (
                     <div className="tr" key={m.id}>
@@ -148,15 +142,15 @@ export default function PeoplePage() {
                       </span>
                       <span>{m.role}</span>
                       <span>{fmtDate(m.joined_at, lang)}</span>
-                      <span className="muted">{m.is_active ? `${m.duration_days}d tenure` : 'ended'}</span>
+                      <span className="muted">{m.is_active ? t('tenure_days').replace('{days}', String(m.duration_days)) : t('membership_ended')}</span>
                     </div>
                   ))}
-                  {ms.length === 0 && <div className="empty">No memberships yet</div>}
+                  {ms.length === 0 && <div className="empty">{t('no_memberships_yet')}</div>}
                 </div>
               </section>
             )
           })}
-          {teams.length === 0 && <div className="card empty">No teams yet</div>}
+          {teams.length === 0 && <div className="card empty">{t('no_teams_yet')}</div>}
         </div>
       )}
 
@@ -174,7 +168,7 @@ export default function PeoplePage() {
                     <b>
                       {ceo.initials} · {ceo.full_name}
                     </b>
-                    <small>Chief Executive</small>
+                    <small>{t('role_ceo')}</small>
                   </div>
                   <p style={{ fontSize: 24, color: '#bdcbc5', margin: '6px 0' }}>│</p>
                   <div style={{ display: 'flex', justifyContent: 'center', gap: 10, flexWrap: 'wrap' }}>
@@ -185,7 +179,7 @@ export default function PeoplePage() {
                           <b>
                             {p.initials} · {p.full_name}
                           </b>
-                          <small>People Operations (HR)</small>
+                          <small>{t('role_hr')}</small>
                         </div>
                       ))}
                   </div>
@@ -199,8 +193,8 @@ export default function PeoplePage() {
                       return (
                         <div className="ticket" key={team.id} style={{ cursor: 'default', minWidth: 170 }}>
                           <b>{team.name}</b>
-                          <small>Lead · {leaderName(team.lead)}</small>
-                          <small>{members.join(', ') || 'No members'}</small>
+                          <small>{t('lead_label')} · {leaderName(team.lead)}</small>
+                          <small>{members.join(', ') || t('no_members')}</small>
                         </div>
                       )
                     })}
@@ -228,60 +222,61 @@ export default function PeoplePage() {
 }
 
 function InviteModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
+  const { t } = useI18n()
   const toast = useToast()
   const [form, setForm] = useState({ username: '', first_name: '', last_name: '', email: '', position: 'member', password: 'demo1234' })
   const [error, setError] = useState('')
   return (
-    <Modal title="Invite a new person" onClose={onClose}>
+    <Modal title={t('invite_new_person')} onClose={onClose}>
       <form
         onSubmit={async (e) => {
           e.preventDefault()
           try {
             await createUser(form)
-            toast('Person invited')
+            toast(t('person_invited'))
             onSaved()
           } catch (err) {
-            setError(err instanceof Error ? err.message : 'Failed')
+            setError(err instanceof Error ? err.message : t('action_failed'))
           }
         }}
       >
         <div className="grid2">
           <div className="field">
-            <label>First name</label>
+            <label>{t('first_name')}</label>
             <input value={form.first_name} onChange={(e) => setForm({ ...form, first_name: e.target.value })} required />
           </div>
           <div className="field">
-            <label>Last name</label>
+            <label>{t('last_name')}</label>
             <input value={form.last_name} onChange={(e) => setForm({ ...form, last_name: e.target.value })} />
           </div>
         </div>
         <div className="field">
-          <label>Username</label>
+          <label>{t('username')}</label>
           <input value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} required />
         </div>
         <div className="field">
-          <label>Email</label>
+          <label>{t('email')}</label>
           <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
         </div>
         <div className="field">
-          <label>Position</label>
+          <label>{t('position')}</label>
           <select value={form.position} onChange={(e) => setForm({ ...form, position: e.target.value })}>
-            <option value="member">Team Member</option>
-            <option value="leader">Team Leader</option>
-            <option value="hr">HR</option>
-            <option value="ceo">CEO</option>
+            <option value="member">{t('role_member')}</option>
+            <option value="leader">{t('role_leader')}</option>
+            <option value="hr">{t('role_hr')}</option>
+            <option value="ceo">{t('role_ceo')}</option>
           </select>
         </div>
         <div className="field">
-          <label>Temporary password</label>
+          <label>{t('temporary_password')}</label>
           <input value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required />
         </div>
         {error && <div style={{ color: '#b5342b', fontSize: 11.5 }}>{error}</div>}
         <div className="actions">
           <button type="button" className="btn ghost" onClick={onClose}>
-            Cancel
+            {t('cancel')}
           </button>
-          <button className="btn">Invite</button>
+          <button className="btn">{t('invite_button')}</button>
         </div>
       </form>
     </Modal>
@@ -289,35 +284,36 @@ function InviteModal({ onClose, onSaved }: { onClose: () => void; onSaved: () =>
 }
 
 function TeamModal({ onClose, onSaved, people }: { onClose: () => void; onSaved: () => void; people: User[] }) {
+  const { t } = useI18n()
   const toast = useToast()
   const [form, setForm] = useState({ name: '', description: '', lead: 0 })
   const [error, setError] = useState('')
   return (
-    <Modal title="Create a team" onClose={onClose}>
+    <Modal title={t('create_a_team')} onClose={onClose}>
       <form
         onSubmit={async (e) => {
           e.preventDefault()
           try {
             await createTeam({ ...form, lead: form.lead || null })
-            toast('Team created')
+            toast(t('team_created'))
             onSaved()
           } catch (err) {
-            setError(err instanceof Error ? err.message : 'Failed')
+            setError(err instanceof Error ? err.message : t('action_failed'))
           }
         }}
       >
         <div className="field">
-          <label>Team name</label>
+          <label>{t('team_name')}</label>
           <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
         </div>
         <div className="field">
-          <label>Description</label>
+          <label>{t('description')}</label>
           <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
         </div>
         <div className="field">
-          <label>Team lead</label>
+          <label>{t('team_lead')}</label>
           <select value={form.lead} onChange={(e) => setForm({ ...form, lead: Number(e.target.value) })}>
-            <option value={0}>No lead yet</option>
+            <option value={0}>{t('no_lead_yet')}</option>
             {people
               .filter((p) => p.position !== 'member')
               .map((p) => (
@@ -330,9 +326,9 @@ function TeamModal({ onClose, onSaved, people }: { onClose: () => void; onSaved:
         {error && <div style={{ color: '#b5342b', fontSize: 11.5 }}>{error}</div>}
         <div className="actions">
           <button type="button" className="btn ghost" onClick={onClose}>
-            Cancel
+            {t('cancel')}
           </button>
-          <button className="btn">Create team</button>
+          <button className="btn">{t('create_team')}</button>
         </div>
       </form>
     </Modal>
@@ -355,6 +351,7 @@ function ManageTeamModal({
   onSaved: () => void
 }) {
   const { user } = useAuth()
+  const { t } = useI18n()
   const toast = useToast()
   const [addUser, setAddUser] = useState(0)
   const [role, setRole] = useState('member')
@@ -366,17 +363,17 @@ function ManageTeamModal({
       toast(msg)
       onSaved()
     } catch (err) {
-      toast(err instanceof Error ? err.message : 'Failed')
+      toast(err instanceof Error ? err.message : t('action_failed'))
     }
   }
 
   return (
-    <Modal title={`Manage · ${team.name}`} onClose={onClose}>
+    <Modal title={`${t('manage')} · ${team.name}`} onClose={onClose}>
       <div className="field">
-        <label>Team lead</label>
+        <label>{t('team_lead')}</label>
         <div style={{ display: 'flex', gap: 8 }}>
           <select value={lead} onChange={(e) => setLead(Number(e.target.value))}>
-            <option value={0}>No lead</option>
+            <option value={0}>{t('no_lead')}</option>
             {people
               .filter((p) => p.position !== 'member')
               .map((p) => (
@@ -385,16 +382,16 @@ function ManageTeamModal({
                 </option>
               ))}
           </select>
-          <button className="btn ghost" onClick={() => void run(() => updateTeam(team.id, { lead: lead || null }), 'Lead updated')}>
-            Save
+          <button className="btn ghost" onClick={() => void run(() => updateTeam(team.id, { lead: lead || null }), t('lead_updated'))}>
+            {t('save')}
           </button>
         </div>
       </div>
       <div className="field">
-        <label>Add member</label>
+        <label>{t('add_member')}</label>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <select value={addUser} onChange={(e) => setAddUser(Number(e.target.value))} style={{ flex: 1, minWidth: 140 }}>
-            <option value={0}>Select person…</option>
+            <option value={0}>{t('select_person')}</option>
             {people
               .filter((p) => !memberships.some((m) => m.user === p.id && m.is_active))
               .map((p) => (
@@ -404,16 +401,16 @@ function ManageTeamModal({
               ))}
           </select>
           <select value={role} onChange={(e) => setRole(e.target.value)} style={{ width: 130 }}>
-            <option value="member">Member</option>
-            <option value="leader">Leader</option>
-            <option value="hr">HR</option>
+            <option value="member">{t('role_member')}</option>
+            <option value="leader">{t('role_leader')}</option>
+            <option value="hr">{t('role_hr')}</option>
           </select>
           <button
             className="btn"
             disabled={!addUser}
-            onClick={() => addUser && void run(() => addMembership({ user: addUser, team: team.id, role }), 'Member added')}
+            onClick={() => addUser && void run(() => addMembership({ user: addUser, team: team.id, role }), t('member_added'))}
           >
-            Add
+            {t('add')}
           </button>
         </div>
       </div>
@@ -426,19 +423,19 @@ function ManageTeamModal({
             <select
               className="filter"
               value={m.role}
-              onChange={(e) => void run(() => updateMembership(m.id, { role: e.target.value }), 'Role updated')}
+              onChange={(e) => void run(() => updateMembership(m.id, { role: e.target.value }), t('role_updated'))}
               disabled={!canAdmin && team.lead !== user?.id}
             >
-              <option value="member">member</option>
-              <option value="leader">leader</option>
-              <option value="hr">hr</option>
+              <option value="member">{t('role_member')}</option>
+              <option value="leader">{t('role_leader')}</option>
+              <option value="hr">{t('role_hr')}</option>
             </select>
             {m.is_active ? (
-              <button className="link" onClick={() => void run(() => endMembership(m.id), 'Membership ended')}>
-                End membership
+              <button className="link" onClick={() => void run(() => endMembership(m.id), t('membership_ended_toast'))}>
+                {t('end_membership')}
               </button>
             ) : (
-              <span className="muted">ended</span>
+              <span className="muted">{t('membership_ended')}</span>
             )}
           </div>
         ))}
@@ -448,13 +445,13 @@ function ManageTeamModal({
           <button
             className="btn danger"
             onClick={() => {
-              if (window.confirm(`Archive and delete ${team.name}?`)) void run(() => deleteTeam(team.id), 'Team deleted')
+              if (window.confirm(t('delete_team_confirm').replace('{name}', team.name))) void run(() => deleteTeam(team.id), t('team_deleted'))
             }}
           >
-            Delete team
+            {t('delete_team')}
           </button>
           <button className="btn ghost" onClick={onClose}>
-            Close
+            {t('close')}
           </button>
         </div>
       )}

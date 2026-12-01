@@ -55,7 +55,7 @@ export function TaskFormModal({ onClose, onSaved, task }: Props) {
       toast(task ? t('saved') : t('created'))
       onSaved()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong')
+      setError(err instanceof Error ? err.message : t('something_wrong'))
     } finally {
       setBusy(false)
     }
@@ -66,7 +66,7 @@ export function TaskFormModal({ onClose, onSaved, task }: Props) {
       <form onSubmit={submit}>
         <div className="field">
           <label>{t('title')}</label>
-          <input value={title} onChange={(e) => setTitle(e.target.value)} required autoFocus placeholder="e.g. Review onboarding plan" />
+          <input value={title} onChange={(e) => setTitle(e.target.value)} required autoFocus placeholder={t('task_title_placeholder')} />
         </div>
         <div className="field">
           <label>{t('description')}</label>
@@ -108,7 +108,7 @@ export function TaskFormModal({ onClose, onSaved, task }: Props) {
           </div>
         ) : (
           <div className="muted" style={{ fontSize: 10.5, marginBottom: 10 }}>
-            {isMemberDraft ? 'Your task will be sent to your Team Leader for approval.' : t('team_lead_note')}
+            {isMemberDraft ? t('member_draft_note') : t('team_lead_note')}
           </div>
         )}
         {error && <div style={{ color: '#b5342b', fontSize: 11.5 }}>{error}</div>}

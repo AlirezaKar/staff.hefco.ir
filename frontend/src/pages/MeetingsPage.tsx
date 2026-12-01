@@ -33,12 +33,12 @@ export default function MeetingsPage() {
 
   const startInstant = async () => {
     try {
-      const meeting = await createMeeting({ title: `Instant sync · ${new Date().toLocaleTimeString()}`, is_instant: true, duration_minutes: 30 })
+      const meeting = await createMeeting({ title: `${t('instant_sync_title')} · ${new Date().toLocaleTimeString()}`, is_instant: true, duration_minutes: 30 })
       toast(t('instant_started'))
       await load()
       setJoinId(meeting.id)
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Failed')
+      toast(e instanceof Error ? e.message : t('action_failed'))
     }
   }
 
@@ -111,13 +111,13 @@ function MeetingForm({
             toast(t('meeting_scheduled'))
             onSaved()
           } catch (err) {
-            setError(err instanceof Error ? err.message : 'Failed')
+            setError(err instanceof Error ? err.message : t('action_failed'))
           }
         }}
       >
         <div className="field">
           <label>{t('title')}</label>
-          <input value={title} onChange={(e) => setTitle(e.target.value)} required placeholder="Weekly leadership sync" />
+          <input value={title} onChange={(e) => setTitle(e.target.value)} required placeholder={t('meeting_title_placeholder')} />
         </div>
         <div className="grid2">
           <div className="field">
@@ -178,7 +178,7 @@ function JoinModal({ meetingId, onClose }: { meetingId: number; onClose: () => v
   return (
     <Modal title={t('join')} onClose={onClose}>
       <p className="muted" style={{ marginTop: 0 }}>
-        {info ? `Jitsi room ready: ${info.room}` : t('loading')}
+        {info ? t('jitsi_room_ready').replace('{room}', info.room) : t('loading')}
       </p>
       <div className="actions">
         <button className="btn ghost" onClick={onClose}>

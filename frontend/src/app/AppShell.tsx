@@ -19,6 +19,7 @@ const NAV_GROUPS: { id: string; label: DictKey; items: { to: string; key: DictKe
   ] },
   { id: 'insights', label: 'nav_insights', items: [
     { to: '/reports', key: 'reports', icon: '◈' },
+    { to: '/about', key: 'about', icon: 'ⓘ' },
   ] },
   { id: 'account', label: 'nav_account', items: [
     { to: '/policies', key: 'company_policies', icon: '▤' },
@@ -116,7 +117,7 @@ export default function AppShell() {
       {mobileOpen && <button className="sidebar-overlay" aria-label={t('close_menu')} onClick={() => setMobileOpen(false)} />}
       <aside className={`side app-sidebar${collapsed ? ' collapsed' : ''}${mobileOpen ? ' mobile-open' : ''}`}>
         <div className="sidebar-brand-row">
-          <Link to="/" className="brand" aria-label="Orbito home">
+          <Link to="/" className="brand" aria-label={t('brand_home')}>
             <i>◒</i><span>orbito</span>
           </Link>
           <button className="sidebar-collapse" onClick={() => setCollapsed((value) => !value)} aria-label={t(collapsed ? 'expand_sidebar' : 'collapse_sidebar')} title={t(collapsed ? 'expand_sidebar' : 'collapse_sidebar')}>

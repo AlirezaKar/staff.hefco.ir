@@ -4,11 +4,11 @@ import { useAuth } from '../features/auth/hooks/useAuth'
 import { useI18n } from '../lib/i18n'
 
 const DEMOS = [
-  { u: 'aria', label: 'Aria · CEO' },
-  { u: 'samira', label: 'Samira · HR' },
-  { u: 'lina', label: 'Lina · Team Leader' },
-  { u: 'diego', label: 'Diego · Member' },
-]
+  { u: 'aria', name: 'Aria', role: 'role_ceo' },
+  { u: 'samira', name: 'Samira', role: 'role_hr' },
+  { u: 'lina', name: 'Lina', role: 'role_leader' },
+  { u: 'diego', name: 'Diego', role: 'role_member' },
+] as const
 
 export default function LoginPage() {
   const { user, login } = useAuth()
@@ -29,7 +29,7 @@ export default function LoginPage() {
       await login(username, password)
       navigate('/', { replace: true })
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Sign in failed')
+      setError(err instanceof Error ? err.message : t('sign_in_failed'))
     } finally {
       setBusy(false)
     }
@@ -43,10 +43,10 @@ export default function LoginPage() {
         </div>
         <div>
           <div className="eyebrow" style={{ color: 'var(--lime)' }}>
-            People operations
+            {t('people_operations')}
           </div>
-          <h1>The calm operating system for teams that grow people.</h1>
-          <p>Tasks, approvals, conversations, meetings and insight — in one shared workspace built for trust and clarity.</p>
+          <h1>{t('login_hero_title')}</h1>
+          <p>{t('login_hero_sub')}</p>
         </div>
         <small style={{ color: '#7f9a90' }}>© 2026 Orbito HR</small>
       </aside>
@@ -69,7 +69,7 @@ export default function LoginPage() {
             {busy ? t('loading') : t('login')}
           </button>
           <div className="demo-list">
-            {t('demos')} — shared password <b>demo1234</b>
+            {t('demos')} — {t('shared_password')} <b>demo1234</b>
             <div>
               {DEMOS.map((d) => (
                 <button
@@ -80,7 +80,7 @@ export default function LoginPage() {
                     setPassword('demo1234')
                   }}
                 >
-                  {d.label}
+                  {d.name} · {t(d.role)}
                 </button>
               ))}
             </div>

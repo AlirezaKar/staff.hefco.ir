@@ -45,3 +45,11 @@
 .policy-detail li { margin: 8px 0; line-height: 1.6; }
 .policy-detail .policy-owner { padding-top: 12px; border-top: 1px solid var(--line); font-size: 10px; }
 @media(max-width:650px) { .contacts-toolbar,.policy-intro { align-items: stretch; flex-direction: column; } .contacts-search,.policy-search { max-width: none; flex: 0 0 42px; } .contacts-count { align-self: flex-end; } }
+/* Team chat room list (integrated from the chat design) */
+.messages-room-list h4:first-child { margin-top: 0; }
+.messages-room-search { display: flex; align-items: center; gap: 6px; margin: 2px 0 8px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+.messages-room-search > span { color: var(--mut); font-size: 13px; }
+.messages-room-search input { min-width: 0; flex: 1; border: 0; outline: none; background: transparent; color: var(--ink); font: 500 11px inherit; }
+.messages-room-filters { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+.messages-room-filters button { width: auto; padding: 5px 9px; border: 1px solid var(--line); border-radius: 99px; background: var(--card); color: var(--mut); font-size: 9.5px; font-weight: 700; }
+.messages-room-filters button.active { border-color: var(--g); background: var(--g); color: #fff; }

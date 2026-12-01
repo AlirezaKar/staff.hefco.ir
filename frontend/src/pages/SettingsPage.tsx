@@ -35,13 +35,13 @@ export default function SettingsPage() {
       toast(t('saved'))
     } catch (e) {
       setPrefs(previous)
-      toast(e instanceof Error ? e.message : 'Failed to save')
+      toast(e instanceof Error ? e.message : t('failed_to_save'))
     }
   }
 
   return (
     <>
-      <PageHeader eyebrow="Workspace" title={t('settings')} sub={t('settings_sub')} />
+      <PageHeader eyebrow={t('nav_workspace')} title={t('settings')} sub={t('settings_sub')} />
       <div className="stack" style={{ maxWidth: 900 }}>
         <div className="stack">
           <section className="card">
@@ -57,7 +57,7 @@ export default function SettingsPage() {
             </div>
           </section>
           <section className="card">
-            <div className="cardtop"><h2>{t('language')} & appearance</h2></div>
+            <div className="cardtop"><h2>{t('language')} & {t('appearance')}</h2></div>
             <div className="setting"><span><b>{t('language')}</b><small className="muted">{t('language_help')}</small></span>
               <select className="filter" value={lang} onChange={(e) => setLang(e.target.value as Lang)}><option value="en">EN · English</option><option value="fa">FA · فارسی</option><option value="fr">FR · Français</option><option value="ar">AR · العربية</option><option value="zh">中文 · 简体中文</option><option value="de">DE · Deutsch</option><option value="ja">日本語 · 日本語</option></select>
             </div>

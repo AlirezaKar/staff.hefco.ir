@@ -67,7 +67,7 @@ export function ChatWindow({ room, canWrite, isAdmin }: { room: ChatRoom; canWri
       await load()
     } catch (err) {
       setDraft(body)
-      window.alert(err instanceof Error ? err.message : 'Could not send')
+      window.alert(err instanceof Error ? err.message : t('message_send_error'))
     }
   }
 
@@ -83,7 +83,7 @@ export function ChatWindow({ room, canWrite, isAdmin }: { room: ChatRoom; canWri
       <div className="convhead">
         <span>
           {room.kind === 'channel' ? '# ' : '◌ '}
-          {room.name.toLowerCase().endsWith(room.kind === 'channel' ? ' announcements' : ' group') ? `${room.name.slice(0, -(room.kind === 'channel' ? ' announcements' : ' group').length)} ${t(room.kind === 'channel' ? 'announcements' : 'group_label')}` : room.name}
+          {room.name}
         </span>
         <span className="muted" style={{ fontWeight: 500 }}>
           <span style={{ display: 'inline-block', width: 6, height: 6, borderRadius: 4, background: connected ? '#3fbf8f' : '#c9a24a', marginInlineEnd: 5 }} />

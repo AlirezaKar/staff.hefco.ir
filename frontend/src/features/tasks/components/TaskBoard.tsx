@@ -27,13 +27,13 @@ export function TaskBoard({ tasks, onSelect, lang }: { tasks: Task[]; onSelect: 
                 <b>{task.title}</b>
                 {task.is_draft && (
                   <span className="badge" style={{ marginInlineStart: 6 }}>
-                    Draft
+                    {t('unpublished')}
                   </span>
                 )}
                 <small>
-                  {task.team_name} · {task.assignee_names.length ? task.assignee_names.join(', ') : 'Unassigned'}
+                  {task.team_name} · {task.assignee_names.length ? task.assignee_names.join(', ') : t('unassigned')}
                 </small>
-                <small>{task.deadline ? `Due ${fmtDate(task.deadline, lang)}` : `Opened ${fmtDate(task.opened_at, lang)}`}</small>
+                <small>{task.deadline ? t('due_on').replace('{date}', fmtDate(task.deadline, lang)) : t('opened_on').replace('{date}', fmtDate(task.opened_at, lang))}</small>
               </article>
             ))}
             {items.length === 0 && <div className="muted" style={{ fontSize: 10.5, padding: '4px 6px' }}>—</div>}
@@ -42,7 +42,7 @@ export function TaskBoard({ tasks, onSelect, lang }: { tasks: Task[]; onSelect: 
       })}
       {tasks.some((x) => x.status === 'canceled') && (
         <div className="column" style={{ gridColumn: 'span 4', minHeight: 0 }}>
-          <h3>Canceled</h3>
+          <h3>{t('canceled')}</h3>
           {tasks
             .filter((x) => x.status === 'canceled')
             .map((task) => (

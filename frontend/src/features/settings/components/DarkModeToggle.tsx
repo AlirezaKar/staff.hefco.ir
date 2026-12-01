@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
+import { useI18n } from '../../../lib/i18n'
 
 const isDark = () => document.documentElement.getAttribute('data-theme') === 'dark'
 
 export function DarkModeToggle() {
+  const { t } = useI18n()
   const [dark, setDark] = useState(isDark)
 
   // stay in sync when another toggle (header / settings page) flips the theme
@@ -19,7 +21,7 @@ export function DarkModeToggle() {
   }, [dark])
 
   return (
-    <button className="icon-btn" onClick={() => setDark((d) => !d)} title="Dark mode" aria-label="Toggle dark mode">
+    <button className="icon-btn" onClick={() => setDark((d) => !d)} title={t('dark')} aria-label={t('toggle_dark_mode')}>
       {dark ? '☀' : '☾'}
     </button>
   )

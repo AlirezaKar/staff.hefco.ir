@@ -30,7 +30,7 @@ export default function MeetingRoomPage() {
     if (!meetingId) return
     void joinMeeting(Number(meetingId))
       .then(setInfo)
-      .catch((e) => toast(e instanceof Error ? e.message : 'Could not join'))
+      .catch((e) => toast(e instanceof Error ? e.message : t('could_not_join')))
   }, [meetingId, toast])
 
   // Load the external Jitsi Meet API script and embed the room.
@@ -61,7 +61,7 @@ export default function MeetingRoomPage() {
         script.src = `https://${JITSI_DOMAIN}/external_api.js`
         script.async = true
         script.onload = start
-        script.onerror = () => toast('Jitsi could not be loaded — check JITSI_DOMAIN')
+        script.onerror = () => toast(t('jitsi_load_error'))
         document.body.appendChild(script)
       }
     }
@@ -79,9 +79,9 @@ export default function MeetingRoomPage() {
     <>
       <section className="head">
         <div>
-          <div className="eyebrow">Jitsi meeting</div>
-          <h1>{info?.title || 'Meeting room'}</h1>
-          <p className="sub">Secure video room · {info?.room || '…'}</p>
+          <div className="eyebrow">{t('jitsi_meeting')}</div>
+          <h1>{info?.title || t('meeting_room')}</h1>
+          <p className="sub">{t('secure_video_room')} · {info?.room || '…'}</p>
         </div>
         <button className="btn ghost" onClick={() => navigate('/meetings')}>
           ← {t('meetings')}
@@ -89,11 +89,11 @@ export default function MeetingRoomPage() {
       </section>
       <div ref={containerRef} className="jitsi-frame" />
       <p className="muted" style={{ fontSize: 11 }}>
-        If the embedded room does not load, open{' '}
+        {t('jitsi_fallback_prefix')}{' '}
         <a href={info?.url} target="_blank" rel="noreferrer">
           {info?.url}
         </a>{' '}
-        in a new tab.
+        {t('jitsi_fallback_suffix')}
       </p>
     </>
   )

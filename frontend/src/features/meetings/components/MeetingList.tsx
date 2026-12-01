@@ -37,7 +37,7 @@ export function MeetingList({ meetings, onChanged }: { meetings: Meeting[]; onCh
           <span>
             {m.scheduled_at ? `${fmtDate(m.scheduled_at, lang)} · ${fmtTime(m.scheduled_at, lang)}` : t('no_meeting_scheduled')}
           </span>
-          <span className="muted">You</span>
+          <span className="muted">{t('you_label')}</span>
           <span style={{ display: 'flex', gap: 6 }}>
             <button className="btn" onClick={() => navigate(`/meetings/${m.id}/room`)}>
               {t('join')} ↗
