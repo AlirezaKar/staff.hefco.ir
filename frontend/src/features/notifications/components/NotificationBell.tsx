@@ -9,26 +9,26 @@ export function NotificationBell() {
   const { items, unread, readOne, readAll } = useNotifications()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
-  const { lang } = useI18n()
+  const { lang, t } = useI18n()
   const navigate = useNavigate()
   useClickOutside(ref, () => setOpen(false))
 
   return (
     <div ref={ref} style={{ position: 'relative' }}>
-      <button className="icon-btn" onClick={() => setOpen((o) => !o)} aria-label="Notifications">
+      <button className="icon-btn" onClick={() => setOpen((o) => !o)} aria-label={t('notifications_label')}>
         ◔
         {unread > 0 && <span className="dot" />}
       </button>
       {open && (
         <div className="notif-panel">
           <header>
-            <span>Notifications {unread > 0 ? `· ${unread}` : ''}</span>
+            <span>{t('notifications_label')} {unread > 0 ? `· ${unread}` : ''}</span>
             <button className="link" onClick={() => void readAll()}>
-              Mark all read
+              {t('mark_all_read')}
             </button>
           </header>
           <div className="notif-list">
-            {items.length === 0 && <div className="empty">No notifications yet</div>}
+            {items.length === 0 && <div className="empty">{t('no_notifications')}</div>}
             {items.slice(0, 30).map((n) => (
               <div
                 key={n.id}

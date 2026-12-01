@@ -14,7 +14,7 @@ const roleKey: Record<string, 'role_ceo' | 'role_hr' | 'role_leader' | 'role_mem
 
 export default function ProfilePage() {
   const { user, refreshUser, logout } = useAuth()
-  const { t, lang } = useI18n()
+  const { t, lang, setLang } = useI18n()
   const toast = useToast()
   const role = (position?: string) => t(roleKey[position || 'member'] || 'role_member')
   const [memberships, setMemberships] = useState<Membership[]>([])
@@ -151,7 +151,7 @@ export default function ProfilePage() {
       <aside className="stack">
         <article className="card"><div className="cardtop"><h2>{t('account')}</h2></div><div className="profile-account-row"><Avatar name={user?.full_name} initials={user?.initials} src={user?.profile_picture} /><span><b>{user?.full_name || user?.username}</b><small>{user?.email}</small></span></div><div className="profile-detail profile-role"><span>{t('workspace_role')}</span><b>{role(user?.position)}</b></div></article>
         <article className="card"><div className="cardtop"><h2>{t('profile_photo')}</h2></div><div className="profile-photo-help"><p>{t('upload_photo_help')}</p><button className="btn ghost" onClick={() => fileRef.current?.click()}>{t('choose_image')}</button><small>{t('file_size_help')}</small></div></article>
-        <article className="card"><div className="setting"><span><b>{t('account_preferences')}</b><small className="muted">{t('preferences_help')}</small></span><Link className="btn ghost" to="/settings">{t('settings')}</Link></div></article>
+        <article className="card"><div className="setting"><span><b>{t('language')}</b><small className="muted">{t('language_help')}</small></span><select className="filter" aria-label={t('language')} value={lang} onChange={(e) => setLang(e.target.value as import('../lib/i18n').Lang)}><option value="en">EN · English</option><option value="fa">FA · فارسی</option><option value="fr">FR · Français</option><option value="ar">AR · العربية</option><option value="zh">中文 · 简体中文</option><option value="de">DE · Deutsch</option><option value="ja">日本語 · 日本語</option></select></div></article>
         <article className="card"><div className="setting"><span><b>{t('logout')}</b><small className="muted">{t('end_session_help')}</small></span><button className="btn danger" onClick={() => void logout()}>{t('logout')}</button></div></article>
       </aside>
     </section>
