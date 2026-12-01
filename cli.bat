@@ -1,5 +1,5 @@
 @echo off
-setlocal EnableExtensions
+setlocal EnableExtensions EnableDelayedExpansion
 cd /d "%~dp0"
 title Orbito HR - Development and Django Tools
 call :load_dev_config
@@ -8,13 +8,13 @@ call :load_dev_config
 cls
 echo ==========================================================
 echo    ORBITO HR  -  WEBSITE TESTING AND DEBUGGING
- echo ==========================================================
+echo ==========================================================
 echo.
 echo    [1] Start website (Django + Vite)
 echo    [2] Run backend tests (pytest)
 echo    [3] Run frontend tests (Vitest)
 echo    [4] Seed / reset demo users and sample data
- echo.
+echo.
 echo    Django commands
 echo    [5] Apply migrations (migrate)
 echo    [6] Create migrations (makemigrations)
@@ -22,20 +22,14 @@ echo    [7] Create admin user (createsuperuser)
 echo    [8] Collect static files (collectstatic)
 echo    [9] Django system check
  echo   [10] Django shell
- echo.
-echo    [11] Stop local development servers (ports %FRONTEND_PORT% and %BACKEND_PORT%)
-echo    [12] Show local URLs and demo login
- echo.
-echo    Git management (commands operate on the current branch)
-echo    [13] Git status and current branch
-echo    [14] List local and origin branches
- echo   [15] Fetch origin
- echo   [16] Fetch all remotes
- echo   [17] Pull origin branch into current branch (fast-forward only)
-echo    [18] Push current branch to origin
- echo   [19] Show recent commits
- echo   [20] Show working-tree diff
- echo    [0] Exit
+echo.
+echo   [11] Stop local development servers (ports %FRONTEND_PORT% and %BACKEND_PORT%)
+echo   [12] Show local URLs and demo login
+echo.
+echo    Git management (pull updates into current branch; does not switch branches)
+echo   [13] Git fetch origin
+echo   [14] Git pull origin branch into current branch
+echo    [0] Exit
 echo.
 set /p choice="Select an option: "
 
@@ -51,14 +45,8 @@ if "%choice%"=="9" goto check
 if "%choice%"=="10" goto shell
 if "%choice%"=="11" goto stop
 if "%choice%"=="12" goto info
-if "%choice%"=="13" goto git_status
-if "%choice%"=="14" goto git_branches
-if "%choice%"=="15" goto git_fetch_origin
-if "%choice%"=="16" goto git_fetch_all
-if "%choice%"=="17" goto git_pull_branch
-if "%choice%"=="18" goto git_push_current
-if "%choice%"=="19" goto git_log
-if "%choice%"=="20" goto git_diff
+if "%choice%"=="13" goto git_fetch_origin
+if "%choice%"=="14" goto git_pull_branch
 if "%choice%"=="0" goto end
 goto menu
 
@@ -183,26 +171,6 @@ echo   sara   Team Member
 pause
 goto menu
 
-:git_status
-call :check_git
-if errorlevel 1 goto menu
-git status --short --branch
-echo.
-git branch --show-current
-pause
-goto menu
-
-:git_branches
-call :check_git
-if errorlevel 1 goto menu
-echo Local branches:
-git branch
-echo.
-echo Remote branches:
-git branch -r
-pause
-goto menu
-
 :git_fetch_origin
 call :check_git
 if errorlevel 1 goto menu
@@ -210,65 +178,50 @@ git fetch origin
 pause
 goto menu
 
-:git_fetch_all
-call :check_git
-if errorlevel 1 goto menu
-git fetch --all
-pause
-goto menu
-
 :git_pull_branch
 call :check_git
 if errorlevel 1 goto menu
-echo Remote branches available (run Fetch first if this list is outdated):
-git branch -r
-set "gitBranch="
-set /p gitBranch="Enter an origin branch name (without origin/): "
-if not defined gitBranch goto menu
-git show-ref --verify --quiet "refs/remotes/origin/%gitBranch%"
+echo Fetching latest branch list from origin...
+git fetch origin
 if errorlevel 1 (
-    echo ERROR: origin/%gitBranch% is not a known remote branch. Fetch origin and try again.
+    echo Fetch failed; cannot list current remote branches.
     pause
     goto menu
 )
 echo.
-echo This will fast-forward the CURRENT branch from origin/%gitBranch% (no branch switch).
-set "gitConfirm="
-set /p gitConfirm="Continue? [y/N]: "
-if /i not "%gitConfirm%"=="y" goto menu
-git pull --ff-only origin "%gitBranch%"
-pause
-goto menu
-
-:git_push_current
-call :check_git
-if errorlevel 1 goto menu
-for /f "delims=" %%B in ('git branch --show-current') do set "gitCurrentBranch=%%B"
-if not defined gitCurrentBranch (
-    echo ERROR: Detached HEAD; cannot determine a branch to push.
+echo Select the remote branch to pull into the CURRENT branch:
+set "branchCount=0"
+for /f "delims=" %%B in ('git for-each-ref --format^=%%^(refname:short^) refs/remotes/origin') do (
+    set "branchName=%%B"
+    if /i not "!branchName!"=="origin/HEAD" (
+        set /a branchCount+=1
+        set "branch_!branchCount!=!branchName:origin/=!"
+        echo   [!branchCount!] !branchName:origin/=!
+    )
+)
+if !branchCount! EQU 0 (
+    echo No branches found on origin.
     pause
     goto menu
 )
-echo Pushing current branch: %gitCurrentBranch%
+echo   [0] Cancel
+set "branchChoice="
+set /p branchChoice="Choose a branch number: "
+if "!branchChoice!"=="0" goto menu
+set "gitBranch="
+for /l %%N in (1,1,!branchCount!) do if "!branchChoice!"=="%%N" set "gitBranch=!branch_%%N!"
+if not defined gitBranch (
+    echo Invalid branch selection.
+    pause
+    goto menu
+)
+echo.
+echo This runs: git pull --ff-only origin !gitBranch!
+echo It updates the current local branch; it will not check out/switch branches.
 set "gitConfirm="
-set /p gitConfirm="Push to origin? [y/N]: "
-if /i not "%gitConfirm%"=="y" goto menu
-git push origin "%gitCurrentBranch%"
-pause
-goto menu
-
-:git_log
-call :check_git
-if errorlevel 1 goto menu
-git log -10 --oneline --decorate
-pause
-goto menu
-
-:git_diff
-call :check_git
-if errorlevel 1 goto menu
-git diff --stat
-git diff --
+set /p gitConfirm="Continue? [y/N]: "
+if /i not "!gitConfirm!"=="y" goto menu
+git pull --ff-only origin "!gitBranch!"
 pause
 goto menu
 
