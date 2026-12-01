@@ -18,8 +18,8 @@
 .sidebar-search kbd { flex: 0 0 auto; max-width: 32px; overflow: hidden; color: #9eb3ab; font: 600 9px inherit; padding: 2px 4px; border: 1px solid #ffffff17; border-radius: 5px; }
 .sidebar-nav.nav { min-height: 0; flex: 1; overflow-y: auto; overflow-x: hidden; display: block; gap: 0; padding: 3px 0 12px; scrollbar-width: thin; }
 .sidebar-group + .sidebar-group { margin-top: 18px; }
-.sidebar-group-heading { width: 100%; min-height: 25px; margin: 0 0 5px; padding: 2px 9px; display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #9eb3ab; text-align: start; cursor: pointer; }
-.sidebar-group-heading span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 9px; line-height: 1.2; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; }
+.sidebar-group-heading { appearance: none; width: 100%; min-height: 25px; margin: 0 0 5px; padding: 2px 9px; display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 0; border-radius: 0; background: transparent; color: #9eb3ab; font: inherit; text-align: start; cursor: pointer; }
+.sidebar-group-heading span { display: block !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 9px; line-height: 1.2; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; }
 .sidebar-group-heading i { font-style: normal; font-size: 13px; transition: transform .2s; }
 .sidebar-group:not(.is-open) .sidebar-group-heading i { transform: rotate(-90deg); }
 .sidebar-group-items { display: flex; flex-direction: column; gap: 3px; }
@@ -28,7 +28,7 @@
 .sidebar-link.active { color: #fff; background: #2a5148; box-shadow: inset 2px 0 0 var(--lime); }
 html[dir='rtl'] .sidebar-link.active { box-shadow: inset -2px 0 0 var(--lime); }
 .sidebar-link-icon { width: 20px; height: 20px; flex: 0 0 20px; display: grid; place-items: center; font-size: 16px; line-height: 1; }
-.sidebar-link-text { min-width: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sidebar-link-text { display: block !important; min-width: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sidebar-badge { flex: 0 0 auto; min-width: 19px; padding: 2px 6px; border-radius: 99px; background: var(--lime); color: var(--deep); font-size: 9px; font-weight: 800; text-align: center; }
 .sidebar-tooltip { display: none; }
 .sidebar-no-results { padding: 20px 9px; color: #9eb3ab; font-size: 11px; text-align: center; }
