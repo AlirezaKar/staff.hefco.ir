@@ -26,35 +26,35 @@ export default function ReportsPage() {
           <label>{t('completion_rate')}</label>
           <strong>{analytics?.completion_rate ?? '—'}%</strong>
           <span className="up">
-            {analytics?.completed_tasks} / {analytics?.total_tasks} tasks
+            {analytics?.completed_tasks} / {analytics?.total_tasks} {t('tasks_suffix')}
           </span>
         </div>
         <div className="card metric">
           <label>{t('pending')}</label>
           <strong>{analytics?.pending_approvals ?? '—'}</strong>
-          <span className="up">awaiting team leader review</span>
+          <span className="up">{t('awaiting_leader_review')}</span>
         </div>
         <div className="card metric">
           <label>{t('in_progress')}</label>
           <strong>{analytics?.active_tasks ?? '—'}</strong>
-          <span className="up">across all teams</span>
+          <span className="up">{t('across_all_teams')}</span>
         </div>
         <div className="card metric">
           <label>{t('reports_done')}</label>
           <strong>{completed.length}</strong>
-          <span className="up">completion reports</span>
+          <span className="up">{t('completion_reports')}</span>
         </div>
       </section>
       <section className="columns">
         <div className="card">
           <div className="cardtop">
             <h2>{t('trend')}</h2>
-            <span className="muted">last 6 months</span>
+            <span className="muted">{t('last_six_months')}</span>
           </div>
           <div className="chart">
             {(analytics?.completion_trend.length ? analytics.completion_trend : [{ month: '—', completed: 0 }]).map((x) => (
               <div className="bar-wrap" key={x.month}>
-                <div className="bar" style={{ height: `${(x.completed / max) * 100}%` }} title={`${x.completed} completed`} />
+                <div className="bar" style={{ height: `${(x.completed / max) * 100}%` }} title={`${x.completed} ${t('reports_done').toLowerCase()}`} />
                 <small>{x.month.slice(5)}</small>
               </div>
             ))}
@@ -69,7 +69,7 @@ export default function ReportsPage() {
               <div className="event" key={x.team}>
                 {x.team}
                 <b style={{ float: 'inline-end' }}>
-                  {x.tasks} tasks · {Math.round((x.completed / Math.max(1, x.tasks)) * 100)}%
+                  {x.tasks} {t('tasks_suffix')} · {Math.round((x.completed / Math.max(1, x.tasks)) * 100)}%
                 </b>
                 <div style={{ height: 5, background: 'var(--soft)', borderRadius: 4, marginTop: 6 }}>
                   <div style={{ height: 5, width: `${(x.tasks / maxTeam) * 100}%`, background: 'var(--g)', borderRadius: 4 }} />
@@ -83,25 +83,25 @@ export default function ReportsPage() {
       <div style={{ height: 18 }} />
       <section className="card">
         <div className="cardtop">
-          <h2>Per-task completion reports</h2>
+          <h2>{t('per_task_reports')}</h2>
           <span className="muted">{completed.length}</span>
         </div>
         <div className="table">
           <div className="tr">
-            <b>Task</b>
-            <b>Team</b>
-            <b>Closed</b>
-            <b>Working days</b>
+            <b>{t('title')}</b>
+            <b>{t('team')}</b>
+            <b>{t('closed')}</b>
+            <b>{t('working_days')}</b>
           </div>
           {completed.map((task) => (
             <div className="tr" key={task.id}>
               <span className="person">{task.title}</span>
               <span>{task.team_name}</span>
               <span>{fmtDate(task.updated_at, lang)}</span>
-              <span className="muted">{task.working_days}d</span>
+              <span className="muted">{task.working_days} {t('working_days')}</span>
             </div>
           ))}
-          {completed.length === 0 && <div className="empty">No completed tasks yet</div>}
+          {completed.length === 0 && <div className="empty">{t('no_completed_tasks')}</div>}
         </div>
       </section>
     </>

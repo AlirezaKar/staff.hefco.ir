@@ -8,13 +8,15 @@ import { updateUser } from '../features/auth/api/authApi'
 import { fetchMemberships, fetchTeams } from '../features/teams/api/teamsApi'
 import { useToast } from '../components/Toast'
 import type { Membership, Team } from '../lib/types'
+import { fmtDate } from '../lib/format'
 
-const ROLE: Record<string, string> = { ceo: 'Chief Executive', hr: 'People Operations', leader: 'Team Leader', member: 'Team Member' }
+const roleKey: Record<string, 'role_ceo' | 'role_hr' | 'role_leader' | 'role_member'> = { ceo: 'role_ceo', hr: 'role_hr', leader: 'role_leader', member: 'role_member' }
 
 export default function ProfilePage() {
   const { user, refreshUser, logout } = useAuth()
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const toast = useToast()
+  const role = (position?: string) => t(roleKey[position || 'member'] || 'role_member')
   const [memberships, setMemberships] = useState<Membership[]>([])
   const [teams, setTeams] = useState<Team[]>([])
   const [editing, setEditing] = useState(false)
@@ -64,7 +66,7 @@ export default function ProfilePage() {
       await updateUser(user.id, { first_name: firstName.trim(), last_name: lastName.trim(), phone: phone.trim() })
       await refreshUser()
       setEditing(false)
-      toast('Profile saved')
+      toast(t('saved'))
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not save profile')
     } finally { setBusy(false) }
@@ -101,7 +103,7 @@ export default function ProfilePage() {
       await updateUser(user.id, body)
       await refreshUser()
       setCropped(null)
-      toast('Profile picture updated')
+      toast(t('saved'))
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not upload photo')
     } finally { setBusy(false) }
@@ -110,50 +112,50 @@ export default function ProfilePage() {
   const activeTeams = memberships.map((membership) => ({ membership, team: teams.find((team) => team.id === membership.team) })).filter((entry) => entry.team)
 
   return <>
-    <PageHeader eyebrow="People & teams / My profile" title="My profile" sub="Your details, team memberships and account activity." />
+    <PageHeader eyebrow={`${t('people')} / ${t('my_profile')}`} title={t('my_profile')} sub={t('profile_sub')} />
     <section className="profile-hero">
-      <button className="profile-photo-button" onClick={() => fileRef.current?.click()} aria-label="Choose profile picture">
+      <button className="profile-photo-button" onClick={() => fileRef.current?.click()} aria-label={t('choose_profile_picture')}>
         <Avatar name={user?.full_name} initials={user?.initials} src={user?.profile_picture} />
         <span className="profile-photo-edit">＋</span>
       </button>
       <input ref={fileRef} className="visually-hidden" type="file" accept="image/*" onChange={(e) => { choosePhoto(e.target.files?.[0]); e.currentTarget.value = '' }} />
-      <div className="profile-hero-info"><h1>{user?.full_name || user?.username}</h1><p>{ROLE[user?.position || 'member']} · Orbito</p><span className="profile-badge">● Active team member</span></div>
-      <div className="profile-hero-actions"><button className="btn ghost profile-light" onClick={() => setEditing(true)}>Edit profile</button><button className="btn profile-light" onClick={() => fileRef.current?.click()}>Change photo</button></div>
+      <div className="profile-hero-info"><h1>{user?.full_name || user?.username}</h1><p>{role(user?.position)} · Orbito</p><span className="profile-badge">● {t('active_member')}</span></div>
+      <div className="profile-hero-actions"><button className="btn ghost profile-light" onClick={() => setEditing(true)}>{t('edit_profile')}</button><button className="btn profile-light" onClick={() => fileRef.current?.click()}>{t('change_photo')}</button></div>
     </section>
 
-    {cropped && <div className="profile-photo-pending"><span>Profile picture is ready to upload.</span><button className="btn ghost" onClick={() => setCropped(null)}>Cancel</button><button className="btn" disabled={busy} onClick={() => void uploadPhoto()}>{busy ? 'Uploading…' : 'Save photo'}</button></div>}
+    {cropped && <div className="profile-photo-pending"><span>{t('photo_ready')}</span><button className="btn ghost" onClick={() => setCropped(null)}>{t('cancel')}</button><button className="btn" disabled={busy} onClick={() => void uploadPhoto()}>{busy ? t('uploading') : t('save_photo')}</button></div>}
 
     <section className="profile-layout">
       <div className="stack">
         <article className="card">
-          <div className="cardtop"><h2>Profile information</h2><button className="btn ghost" onClick={() => { setFirstName(user?.first_name ?? ''); setLastName(user?.last_name ?? ''); setPhone(user?.phone ?? ''); setEditing((value) => !value) }}>{editing ? 'Cancel' : 'Edit details'}</button></div>
+          <div className="cardtop"><h2>{t('profile_information')}</h2><button className="btn ghost" onClick={() => { setFirstName(user?.first_name ?? ''); setLastName(user?.last_name ?? ''); setPhone(user?.phone ?? ''); setEditing((value) => !value) }}>{editing ? t('cancel') : t('edit_details')}</button></div>
           {editing ? <div className="profile-details profile-edit-form">
-            <label className="field"><span>First name</span><input value={firstName} onChange={(e) => setFirstName(e.target.value)} /></label>
-            <label className="field"><span>Last name</span><input value={lastName} onChange={(e) => setLastName(e.target.value)} /></label>
-            <div className="profile-detail"><span>Work email</span><b>{user?.email || '—'}</b></div>
-            <label className="field"><span>Phone</span><input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+1 …" /></label>
-            <div className="profile-edit-actions"><button className="btn" disabled={busy} onClick={() => void saveProfile()}>{busy ? 'Saving…' : 'Save changes'}</button></div>
+            <label className="field"><span>{t('first_name')}</span><input value={firstName} onChange={(e) => setFirstName(e.target.value)} /></label>
+            <label className="field"><span>{t('last_name')}</span><input value={lastName} onChange={(e) => setLastName(e.target.value)} /></label>
+            <div className="profile-detail"><span>{t('work_email')}</span><b>{user?.email || '—'}</b></div>
+            <label className="field"><span>{t('phone')}</span><input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+1 …" /></label>
+            <div className="profile-edit-actions"><button className="btn" disabled={busy} onClick={() => void saveProfile()}>{busy ? t('saving') : t('save_changes')}</button></div>
           </div> : <div className="profile-details">
-            <div className="profile-detail"><span>Work email</span><b>{user?.email || '—'}</b></div>
-            <div className="profile-detail"><span>Phone</span><b>{user?.phone || 'Not provided'}</b></div>
-            <div className="profile-detail"><span>Position</span><b>{ROLE[user?.position || 'member']}</b></div>
-            <div className="profile-detail"><span>Joined Orbito</span><b>{user?.date_joined ? new Date(user.date_joined).toLocaleDateString() : '—'}</b></div>
-            <div className="profile-detail"><span>Username</span><b>{user?.username || '—'}</b></div>
+            <div className="profile-detail"><span>{t('work_email')}</span><b>{user?.email || '—'}</b></div>
+            <div className="profile-detail"><span>{t('phone')}</span><b>{user?.phone || t('not_provided')}</b></div>
+            <div className="profile-detail"><span>{t('position')}</span><b>{role(user?.position)}</b></div>
+            <div className="profile-detail"><span>{t('joined_orbito')}</span><b>{user?.date_joined ? fmtDate(user.date_joined, lang) : '—'}</b></div>
+            <div className="profile-detail"><span>{t('username_label')}</span><b>{user?.username || '—'}</b></div>
           </div>}
         </article>
         <article className="card">
-          <div className="cardtop"><h2>Team memberships</h2><Link className="btn ghost" to="/people">View people & teams</Link></div>
-          <div className="profile-team-list">{activeTeams.length ? activeTeams.map(({ membership, team }) => <div className="profile-team-row" key={membership.id}><span className="profile-team-icon">{team!.name.slice(0, 1).toUpperCase()}</span><div><b>{team!.name}</b><small>{membership.role} · Member since {new Date(membership.joined_at).toLocaleDateString()}</small></div><span className="profile-membership-status">Active</span></div>) : <p className="muted profile-empty">No active team memberships found.</p>}</div>
+          <div className="cardtop"><h2>{t('team_memberships')}</h2><Link className="btn ghost" to="/people">{t('view_people_teams')}</Link></div>
+          <div className="profile-team-list">{activeTeams.length ? activeTeams.map(({ membership, team }) => <div className="profile-team-row" key={membership.id}><span className="profile-team-icon">{team!.name.slice(0, 1).toUpperCase()}</span><div><b>{team!.name}</b><small>{role(membership.role)} · {t('member_since')} {fmtDate(membership.joined_at, lang)}</small></div><span className="profile-membership-status">{t('active')}</span></div>) : <p className="muted profile-empty">{t('no_active_teams')}</p>}</div>
         </article>
       </div>
       <aside className="stack">
-        <article className="card"><div className="cardtop"><h2>Account</h2></div><div className="profile-account-row"><Avatar name={user?.full_name} initials={user?.initials} src={user?.profile_picture} /><span><b>{user?.full_name || user?.username}</b><small>{user?.email}</small></span></div><div className="profile-detail profile-role"><span>Workspace role</span><b>{ROLE[user?.position || 'member']}</b></div></article>
-        <article className="card"><div className="cardtop"><h2>Profile photo</h2></div><div className="profile-photo-help"><p>Upload a square profile photo. You can crop and zoom before saving.</p><button className="btn ghost" onClick={() => fileRef.current?.click()}>Choose image</button><small>JPG, PNG, GIF or WebP · up to 12 MB</small></div></article>
-        <article className="card"><div className="setting"><span><b>Account preferences</b><small className="muted">Language, appearance and notifications.</small></span><Link className="btn ghost" to="/settings">Settings</Link></div></article>
-        <article className="card"><div className="setting"><span><b>{t('logout')}</b><small className="muted">End your current session on this device.</small></span><button className="btn danger" onClick={() => void logout()}>{t('logout')}</button></div></article>
+        <article className="card"><div className="cardtop"><h2>{t('account')}</h2></div><div className="profile-account-row"><Avatar name={user?.full_name} initials={user?.initials} src={user?.profile_picture} /><span><b>{user?.full_name || user?.username}</b><small>{user?.email}</small></span></div><div className="profile-detail profile-role"><span>{t('workspace_role')}</span><b>{role(user?.position)}</b></div></article>
+        <article className="card"><div className="cardtop"><h2>{t('profile_photo')}</h2></div><div className="profile-photo-help"><p>{t('upload_photo_help')}</p><button className="btn ghost" onClick={() => fileRef.current?.click()}>{t('choose_image')}</button><small>{t('file_size_help')}</small></div></article>
+        <article className="card"><div className="setting"><span><b>{t('account_preferences')}</b><small className="muted">{t('preferences_help')}</small></span><Link className="btn ghost" to="/settings">{t('settings')}</Link></div></article>
+        <article className="card"><div className="setting"><span><b>{t('logout')}</b><small className="muted">{t('end_session_help')}</small></span><button className="btn danger" onClick={() => void logout()}>{t('logout')}</button></div></article>
       </aside>
     </section>
 
-    {cropOpen && <div className="modal" role="dialog" aria-modal="true" aria-labelledby="crop-title"><div className="modalbox profile-crop-modal"><div className="cardtop"><h2 id="crop-title">Crop profile picture</h2></div><div className="crop-preview"><canvas ref={canvasRef} /><img ref={imageRef} src={source ?? ''} alt="Photo crop source" onLoad={() => setCropReady(true)} /></div><label className="crop-zoom">Zoom <input type="range" min="1" max="3" step="0.01" value={zoom} onChange={(e) => setZoom(Number(e.target.value))} /></label><p className="muted">Drag not required: the crop is centered. Adjust zoom to frame your photo.</p><div className="profile-edit-actions"><button className="btn ghost" onClick={() => { if (source) URL.revokeObjectURL(source); setSource(null); setCropOpen(false) }}>Cancel</button><button className="btn" onClick={saveCrop}>Use this photo</button></div></div></div>}
+    {cropOpen && <div className="modal" role="dialog" aria-modal="true" aria-labelledby="crop-title"><div className="modalbox profile-crop-modal"><div className="cardtop"><h2 id="crop-title">{t('crop_title')}</h2></div><div className="crop-preview"><canvas ref={canvasRef} /><img ref={imageRef} src={source ?? ''} alt="Photo crop source" onLoad={() => setCropReady(true)} /></div><label className="crop-zoom">{t('zoom')} <input type="range" min="1" max="3" step="0.01" value={zoom} onChange={(e) => setZoom(Number(e.target.value))} /></label><p className="muted">{t('crop_help')}</p><div className="profile-edit-actions"><button className="btn ghost" onClick={() => { if (source) URL.revokeObjectURL(source); setSource(null); setCropOpen(false) }}>{t('cancel')}</button><button className="btn" onClick={saveCrop}>{t('use_photo')}</button></div></div></div>}
   </>
 }

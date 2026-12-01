@@ -53,22 +53,22 @@ export default function DashboardPage() {
         <div className="card metric hero">
           <label>{t('org_health')}</label>
           <strong>{analytics ? `${analytics.completion_rate}%` : '—'}</strong>
-          <span className="up">↑ {analytics?.completed_tasks ?? 0} / {analytics?.total_tasks ?? 0} tasks</span>
+          <span className="up">↑ {analytics?.completed_tasks ?? 0} / {analytics?.total_tasks ?? 0} {t('tasks_suffix')}</span>
         </div>
         <div className="card metric">
           <label>{t('active_people')}</label>
           <strong>{people.length}</strong>
-          <span className="up">{people.filter((p) => p.position === 'leader').length} team leaders</span>
+          <span className="up">{people.filter((p) => p.position === 'leader').length} {t('team_leaders_suffix')}</span>
         </div>
         <div className="card metric">
           <label>{t('in_progress')}</label>
           <strong>{analytics?.active_tasks ?? tasks.filter((x) => x.status === 'active').length}</strong>
-          <span className="up">{pending} need attention</span>
+          <span className="up">{pending} {t('need_attention_suffix')}</span>
         </div>
         <div className="card metric">
           <label>{t('pending')}</label>
           <strong>{String(pending).padStart(2, '0')}</strong>
-          <span className="up">Review requests</span>
+          <span className="up">{t('review_requests')}</span>
         </div>
       </section>
       <section className="columns">
@@ -104,7 +104,7 @@ export default function DashboardPage() {
                 <strong>{fmtTime(upcoming.scheduled_at, lang)}</strong>
                 <h3>{upcoming.title}</h3>
                 <p>
-                  {upcoming.duration_minutes} min · Jitsi room
+                  {upcoming.duration_minutes} {t('minutes_short')} · Jitsi
                 </p>
                 <button className="btn" onClick={() => navigate(`/meetings/${upcoming.id}/room`)}>
                   {t('join')} ↗
@@ -112,7 +112,7 @@ export default function DashboardPage() {
               </div>
             ) : (
               <div style={{ padding: '0 19px 8px' }}>
-                <p>No meeting scheduled.</p>
+                <p>{t('no_meeting_scheduled')}</p>
                 <Link className="btn lime" to="/meetings">
                   {t('schedule').replace('+ ', '')}
                 </Link>
@@ -126,7 +126,7 @@ export default function DashboardPage() {
             <div className="activity">
               {activity.map((task) => (
                 <div className="event" key={task.id}>
-                  <b>{task.creator_name || 'Someone'}</b> {task.status === 'pending_approval' ? 'submitted a task for review' : `updated ${task.title}`}.
+                  <b>{task.creator_name || t('someone')}</b> {task.status === 'pending_approval' ? t('submitted_for_review') : <>{t('updated_task')} {task.title}</>}.
                   <div className="muted" style={{ fontSize: 9.5 }}>
                     {fmtRelative(task.updated_at, lang)}
                   </div>

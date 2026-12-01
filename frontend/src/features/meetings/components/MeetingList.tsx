@@ -11,14 +11,14 @@ export function MeetingList({ meetings, onChanged }: { meetings: Meeting[]; onCh
   const { t, lang } = useI18n()
   const { user } = useAuth()
 
-  if (meetings.length === 0) return <div className="card empty">{t('no_data')} — schedule the first one.</div>
+  if (meetings.length === 0) return <div className="card empty">{t('no_data')} — {t('schedule_first')}</div>
 
   return (
     <section className="card table">
       <div className="tr" style={{ gridTemplateColumns: '1.6fr 1fr .8fr .8fr' }}>
-        <b>Meeting</b>
-        <b>When</b>
-        <b>Organizer</b>
+        <b>{t('meeting')}</b>
+        <b>{t('when')}</b>
+        <b>{t('organizer')}</b>
         <b />
       </div>
       {meetings.map((m) => (
@@ -30,12 +30,12 @@ export function MeetingList({ meetings, onChanged }: { meetings: Meeting[]; onCh
             <span>
               {m.title}
               <small className="muted" style={{ display: 'block', fontWeight: 500 }}>
-                {m.is_instant ? 'Instant · Jitsi' : `${m.duration_minutes} min · Jitsi`}
+                {m.is_instant ? `${t('instant_meeting')} · Jitsi` : `${m.duration_minutes} ${t('minutes_short')} · Jitsi`}
               </small>
             </span>
           </span>
           <span>
-            {m.scheduled_at ? `${fmtDate(m.scheduled_at, lang)} · ${fmtTime(m.scheduled_at, lang)}` : 'Anytime'}
+            {m.scheduled_at ? `${fmtDate(m.scheduled_at, lang)} · ${fmtTime(m.scheduled_at, lang)}` : t('no_meeting_scheduled')}
           </span>
           <span className="muted">You</span>
           <span style={{ display: 'flex', gap: 6 }}>
@@ -46,7 +46,7 @@ export function MeetingList({ meetings, onChanged }: { meetings: Meeting[]; onCh
               <button
                 className="btn ghost"
                 onClick={async () => {
-                  if (window.confirm('Cancel this meeting?')) {
+                  if (window.confirm(t('cancel_meeting'))) {
                     await deleteMeeting(m.id)
                     onChanged()
                   }

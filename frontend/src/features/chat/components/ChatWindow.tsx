@@ -83,12 +83,12 @@ export function ChatWindow({ room, canWrite, isAdmin }: { room: ChatRoom; canWri
       <div className="convhead">
         <span>
           {room.kind === 'channel' ? '# ' : '◌ '}
-          {room.name}
+          {room.name.toLowerCase().endsWith(room.kind === 'channel' ? ' announcements' : ' group') ? `${room.name.slice(0, -(room.kind === 'channel' ? ' announcements' : ' group').length)} ${t(room.kind === 'channel' ? 'announcements' : 'group_label')}` : room.name}
         </span>
         <span className="muted" style={{ fontWeight: 500 }}>
           <span style={{ display: 'inline-block', width: 6, height: 6, borderRadius: 4, background: connected ? '#3fbf8f' : '#c9a24a', marginInlineEnd: 5 }} />
-          {connected ? 'live' : 'reconnecting'} · {room.kind === 'channel' ? 'announcement channel' : 'group chat'}
-          {room.is_archived && ' · archived (read-only, history kept)'}
+          {connected ? t('live') : t('reconnecting')} · {room.kind === 'channel' ? t('announcement_channel') : t('group_chats')}
+          {room.is_archived && ` · ${t('archived_readonly')}`}
         </span>
       </div>
       <div className="msgs">
@@ -116,7 +116,7 @@ export function ChatWindow({ room, canWrite, isAdmin }: { room: ChatRoom; canWri
               )}
               <div className="meta">
                 {fmtTime(m.created_at, lang)}
-                {m.is_edited && ' · edited'}
+                {m.is_edited && ` · ${t('edited_label')}`}
                 {mine && editingId !== m.id && (
                   <>
                     {' · '}
@@ -128,7 +128,7 @@ export function ChatWindow({ room, canWrite, isAdmin }: { room: ChatRoom; canWri
                         setEditDraft(m.body)
                       }}
                     >
-                      edit
+                      {t('edit')}
                     </a>
                   </>
                 )}
@@ -144,7 +144,7 @@ export function ChatWindow({ room, canWrite, isAdmin }: { room: ChatRoom; canWri
                         await load()
                       }}
                     >
-                      delete
+                      {t('delete')}
                     </a>
                   </>
                 )}
@@ -161,7 +161,7 @@ export function ChatWindow({ room, canWrite, isAdmin }: { room: ChatRoom; canWri
         </form>
       ) : (
         <div className="compose muted" style={{ fontSize: 11 }}>
-          Read-only channel — only leaders and chat admins can post.
+          {t('read_only_channel')}
         </div>
       )}
     </div>

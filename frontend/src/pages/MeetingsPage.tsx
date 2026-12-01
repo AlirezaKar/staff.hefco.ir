@@ -34,7 +34,7 @@ export default function MeetingsPage() {
   const startInstant = async () => {
     try {
       const meeting = await createMeeting({ title: `Instant sync · ${new Date().toLocaleTimeString()}`, is_instant: true, duration_minutes: 30 })
-      toast('Instant meeting started')
+      toast(t('instant_started'))
       await load()
       setJoinId(meeting.id)
     } catch (e) {
@@ -45,7 +45,7 @@ export default function MeetingsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="People operations"
+        eyebrow={t('people')}
         title={t('meetings')}
         sub={t('meetings_sub')}
         action={
@@ -96,7 +96,7 @@ function MeetingForm({
   const [error, setError] = useState('')
 
   return (
-    <Modal title="Schedule a meeting" onClose={onClose}>
+    <Modal title={t('schedule').replace('+ ', '')} onClose={onClose}>
       <form
         onSubmit={async (e) => {
           e.preventDefault()
@@ -108,7 +108,7 @@ function MeetingForm({
               duration_minutes: duration,
               invitees,
             })
-            toast('Meeting scheduled')
+            toast(t('meeting_scheduled'))
             onSaved()
           } catch (err) {
             setError(err instanceof Error ? err.message : 'Failed')
@@ -123,7 +123,7 @@ function MeetingForm({
           <div className="field">
             <label>{t('team')}</label>
             <select value={team} onChange={(e) => setTeam(Number(e.target.value))}>
-              <option value={0}>No team</option>
+              <option value={0}>{t('no_team')}</option>
               {teams.map((tm) => (
                 <option key={tm.id} value={tm.id}>
                   {tm.name}
@@ -137,7 +137,7 @@ function MeetingForm({
           </div>
         </div>
         <div className="field">
-          <label>Date & time</label>
+          <label>{t('date_time')}</label>
           <input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} required />
         </div>
         <div className="field">

@@ -36,6 +36,10 @@ export default function MessagesPage() {
 
   const channels = useMemo(() => rooms.filter((r) => r.kind === 'channel'), [rooms])
   const groups = useMemo(() => rooms.filter((r) => r.kind === 'group'), [rooms])
+  const localRoomName = (room: ChatRoom) => {
+    const suffix = room.kind === 'channel' ? ' announcements' : ' group'
+    return room.name.toLowerCase().endsWith(suffix) ? `${room.name.slice(0, -suffix.length)} ${t(room.kind === 'channel' ? 'announcements' : 'group_label')}` : room.name
+  }
 
   const isAdmin = (room?: ChatRoom) => {
     if (!room || !user) return false
@@ -66,11 +70,11 @@ export default function MessagesPage() {
     <>
       <PageHeader eyebrow="People operations" title={t('messages')} sub={t('messages_sub')} />
       <form className="toolbar" onSubmit={runSearch}>
-        <input className="search" style={{ minWidth: 240 }} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search messages & decisions…" />
-        <button className="btn ghost">Search</button>
+        <input className="search" style={{ minWidth: 240 }} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('search_messages')} />
+        <button className="btn ghost">{t('search_button')}</button>
         {results && (
           <button type="button" className="link" onClick={() => setResults(null)}>
-            clear
+            {t('clear')}
           </button>
         )}
       </form>
@@ -84,61 +88,61 @@ export default function MessagesPage() {
               <b>{m.author_name}</b> · {m.body}
             </div>
           ))}
-          {results.length === 0 && <div className="empty">No matching messages</div>}
+          {results.length === 0 && <div className="empty">{t('no_matching_messages')}</div>}
         </section>
       ) : (
         <section className="card chat">
           <aside className="channels">
-            <h4>{t('channels')}</h4>
+            <h4>{t('channels_label')}</h4>
             {channels.map((r) => (
               <button key={r.id} className={active?.id === r.id ? 'on' : ''} onClick={() => setParams({ room: String(r.id) })}>
-                # {r.name}
+                # {localRoomName(r)}
               </button>
             ))}
-            <h4>{t('groups')}</h4>
+            <h4>{t('group_chats')}</h4>
             {groups.map((r) => (
               <button key={r.id} className={active?.id === r.id ? 'on' : ''} onClick={() => setParams({ room: String(r.id) })}>
-                ◌ {r.name}
+                ◌ {localRoomName(r)}
               </button>
             ))}
-            {rooms.length === 0 && <div className="muted" style={{ fontSize: 10.5, padding: 8 }}>No conversations yet</div>}
+            {rooms.length === 0 && <div className="muted" style={{ fontSize: 10.5, padding: 8 }}>{t('no_conversations')}</div>}
           </aside>
           {active ? (
             <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
               {isAdmin(active) && (
                 <div style={{ display: 'flex', gap: 8, padding: '10px 14px', borderBottom: '1px solid var(--line)', flexWrap: 'wrap' }}>
                   <button className="filter" onClick={() => setSettingsOpen((o) => !o)}>
-                    ⚙ Chat permissions
+                    ⚙ {t('chat_permissions')}
                   </button>
                   <button
                     className="filter"
                     onClick={async () => {
                       await archiveRoom(active.id, !active.is_archived)
-                      toast(active.is_archived ? 'Chat restored' : 'Chat archived — history kept')
+                      toast(active.is_archived ? t('chat_restored') : t('chat_archived'))
                       reloadRooms()
                     }}
                   >
-                    {active.is_archived ? 'Unarchive chat' : 'Archive chat'}
+                    {active.is_archived ? t('unarchive_chat') : t('archive_chat')}
                   </button>
                 </div>
               )}
               {settingsOpen && isAdmin(active) && (
                 <div className="card" style={{ borderRadius: 0, borderInline: 0, padding: '12px 14px' }}>
                   <div className="muted" style={{ fontSize: 10.5, marginBottom: 8 }}>
-                    Telegram-style per-chat permissions. Deletion always stays admin-only.
+                    {t('chat_permission_explanation')}
                   </div>
                   {(
                     [
-                      ['can_send', 'Members can send messages'],
-                      ['can_edit', 'Members can edit their own messages'],
-                      ['can_add_members', 'Members can add people'],
-                      ['can_pin', 'Members can pin messages'],
+                      ['can_send', 'members_can_send'],
+                      ['can_edit', 'members_can_edit'],
+                      ['can_add_members', 'members_can_add'],
+                      ['can_pin', 'members_can_pin'],
                     ] as const
                   ).map(([key, label]) => {
                     const on = active.permissions?.[key] !== false
                     return (
                       <div className="setting" key={key} style={{ padding: '9px 0' }}>
-                        <span style={{ fontSize: 11.5 }}>{label}</span>
+                        <span style={{ fontSize: 11.5 }}>{t(label)}</span>
                         <button
                           type="button"
                           role="switch"
@@ -147,7 +151,7 @@ export default function MessagesPage() {
                           aria-checked={on}
                           onClick={async () => {
                             await updateRoom(active.id, { permissions: { ...active.permissions, [key]: !on } })
-                            toast('Permission updated')
+                            toast(t('permission_updated'))
                             reloadRooms()
                           }}
                         ><span /></button>
@@ -159,7 +163,7 @@ export default function MessagesPage() {
               <ChatWindow room={active} canWrite={canWrite(active)} isAdmin={isAdmin(active)} />
             </div>
           ) : (
-            <div className="empty">No rooms</div>
+            <div className="empty">{t('no_rooms')}</div>
           )}
         </section>
       )}
