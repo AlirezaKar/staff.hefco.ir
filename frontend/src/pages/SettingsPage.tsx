@@ -59,7 +59,7 @@ export default function SettingsPage() {
           <section className="card">
             <div className="cardtop"><h2>{t('language')} & appearance</h2></div>
             <div className="setting"><span><b>{t('language')}</b><small className="muted">{t('language_help')}</small></span>
-              <select className="filter" value={lang} onChange={(e) => setLang(e.target.value as Lang)}><option value="en">EN · English</option><option value="fa">FA · فارسی</option><option value="fr">FR · Français</option><option value="ar">AR · العربية</option></select>
+              <select className="filter" value={lang} onChange={(e) => setLang(e.target.value as Lang)}><option value="en">EN · English</option><option value="fa">FA · فارسی</option><option value="fr">FR · Français</option><option value="ar">AR · العربية</option><option value="zh">中文 · 简体中文</option><option value="de">DE · Deutsch</option><option value="ja">日本語 · 日本語</option></select>
             </div>
             <div className="setting"><span><b>{t('dark')}</b><small className="muted">{dark ? t('dark_enabled') : t('light_enabled')}</small></span><DarkModeToggle /></div>
           </section>

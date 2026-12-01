@@ -80,6 +80,9 @@ export default function AppShell() {
               <option value="fa">FA · فارسی</option>
               <option value="fr">FR · Français</option>
               <option value="ar">AR · العربية</option>
+              <option value="zh">中文 · 简体中文</option>
+              <option value="de">DE · Deutsch</option>
+              <option value="ja">日本語 · 日本語</option>
             </select>
             <DarkModeToggle />
             <NotificationBell />

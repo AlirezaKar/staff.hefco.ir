@@ -232,6 +232,15 @@ contract, formatting and the position-hierarchy helpers.
 * `@mentions` are parsed server-side on write and create an urgent notification
   even if the mentioned person has the room closed.
 
+## Interface languages
+
+The web client includes English, Persian, French, Arabic, Simplified Chinese,
+German, and Japanese catalogs under `frontend/src/languages/`. Chinese and
+Japanese use Noto Sans SC / Noto Sans JP with local system fallbacks; Arabic
+and Persian use RTL layout. The browser's locale data formats dates and times
+for each selected language. UI catalogs are separate from user-created names,
+tasks, and messages, which remain as entered.
+
 ## Production notes
 
 ```bash

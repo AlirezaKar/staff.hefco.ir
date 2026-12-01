@@ -1,25 +1,25 @@
 import type { TaskStatus } from './types'
 
+const localeFor = (lang: string) => ({ fa: 'fa-IR', ar: 'ar', fr: 'fr-FR', de: 'de-DE', ja: 'ja-JP', zh: 'zh-CN' }[lang] || 'en-US')
+
 export const fmtDate = (value: string | null | undefined, lang = 'en') => {
   if (!value) return '—'
   const d = new Date(value)
   if (Number.isNaN(d.getTime())) return '—'
-  const locale = lang === 'fa' ? 'fa-IR' : lang === 'ar' ? 'ar' : lang === 'fr' ? 'fr-FR' : 'en-US'
-  return d.toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' })
+  return d.toLocaleDateString(localeFor(lang), { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
 export const fmtTime = (value: string | null | undefined, lang = 'en') => {
   if (!value) return ''
   const d = new Date(value)
   if (Number.isNaN(d.getTime())) return ''
-  const locale = lang === 'fa' ? 'fa-IR' : lang === 'ar' ? 'ar' : lang === 'fr' ? 'fr-FR' : 'en-US'
-  return d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
+  return d.toLocaleTimeString(localeFor(lang), { hour: '2-digit', minute: '2-digit' })
 }
 
 export const fmtRelative = (value: string, lang = 'en') => {
   const diff = Date.now() - new Date(value).getTime()
   const mins = Math.round(diff / 60000)
-  const locale = lang === 'fa' ? 'fa' : lang === 'ar' ? 'ar' : lang === 'fr' ? 'fr' : 'en'
+  const locale = ({ fa: 'fa', ar: 'ar', fr: 'fr', de: 'de', ja: 'ja', zh: 'zh-CN' } as Record<string, string>)[lang] || 'en'
   const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
   if (Math.abs(mins) < 60) return rtf.format(-mins, 'minute')
   const hours = Math.round(mins / 60)
