@@ -6,8 +6,8 @@ from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 from django.contrib.auth import authenticate
 from django.db.models import Q
-from .models import User
-from .serializers import UserSerializer, LoginSerializer
+from .models import User, CompanyInfo
+from .serializers import UserSerializer, LoginSerializer, CompanyInfoSerializer
 from apps.teams.permissions import has_permission
 from apps.teams.models import Membership
 
@@ -89,3 +89,31 @@ class UserViewSet(viewsets.ModelViewSet):
         if not (u.position in ("ceo","hr") or u.is_superuser or serializer.instance==u):
             from rest_framework.exceptions import PermissionDenied; raise PermissionDenied("Cannot edit other users")
         serializer.save()
+
+class CompanyInfoViewSet(viewsets.ModelViewSet):
+    serializer_class = CompanyInfoSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return CompanyInfo.objects.filter(pk=1)
+
+    def get_object(self):
+        return CompanyInfo.get()
+
+    def _guard(self):
+        u = self.request.user
+        if not (u.position in ("ceo", "hr") or u.is_superuser):
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied("Only CEO/HR can edit company info")
+
+    def perform_update(self, serializer):
+        self._guard()
+        serializer.save()
+
+    def perform_create(self, serializer):
+        self._guard()
+        serializer.save(pk=1)
+
+    def perform_destroy(self, instance):
+        self._guard()
+        instance.delete()

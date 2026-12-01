@@ -1,5 +1,5 @@
 import { api, getAll } from '../../../lib/api'
-import type { Membership, Team, User } from '../../../lib/types'
+import type { CompanyInfo, Membership, Team, User } from '../../../lib/types'
 
 export const fetchTeams = () => getAll<Team>('/teams/teams/')
 export const createTeam = (payload: Record<string, unknown>) => api.post<Team>('/teams/teams/', payload)
@@ -15,3 +15,4 @@ export const fetchPermissions = () => getAll<{ id: number; user: number; team: n
 export const grantPermission = (payload: { user: number; team: number | null; permission: string }) =>
   api.post('/teams/permissions/', payload)
 export const fetchPeople = () => getAll<User>('/accounts/')
+export const fetchCompanyInfo = () => api.get<CompanyInfo>('/accounts/company-info/1/')

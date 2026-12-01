@@ -15,6 +15,7 @@ export interface User {
   manager?: number | null
   is_superuser?: boolean
   date_joined?: string
+  social_links?: SocialLink[]
 }
 
 export interface Membership {
@@ -87,6 +88,28 @@ export interface ChatRoom {
   is_archived: boolean
   permissions: Record<string, boolean>
   created_at: string
+  last_message_body?: string
+  last_message_author?: string
+  last_message_at?: string | null
+}
+
+export interface SocialLink {
+  id: number
+  platform: string
+  label: string
+  url: string
+  sort_order: number
+}
+
+export interface CompanyInfo {
+  id: number
+  name: string
+  email: string
+  phone: string
+  address: string
+  website: string
+  working_hours: string
+  updated_at: string
 }
 
 export interface ChatMessage {

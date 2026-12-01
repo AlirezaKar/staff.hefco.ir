@@ -1,38 +1,130 @@
-import { useEffect, type ReactNode } from 'react'
-import { EditorContent, useEditor } from '@tiptap/react'
-import StarterKit from '@tiptap/starter-kit'
-import Link from '@tiptap/extension-link'
-import Underline from '@tiptap/extension-underline'
-import { useI18n, type DictKey } from '../lib/i18n'
+import { useEffect, useRef, useState } from 'react'
+import tinymce, { type Editor } from 'tinymce'
+import { useI18n } from '../lib/i18n'
+import 'tinymce/icons/default'
+import 'tinymce/themes/silver'
+import 'tinymce/models/dom'
+import 'tinymce/plugins/advlist'
+import 'tinymce/plugins/anchor'
+import 'tinymce/plugins/autolink'
+import 'tinymce/plugins/charmap'
+import 'tinymce/plugins/code'
+import 'tinymce/plugins/directionality'
+import 'tinymce/plugins/fullscreen'
+import 'tinymce/plugins/help'
+import 'tinymce/plugins/image'
+import 'tinymce/plugins/insertdatetime'
+import 'tinymce/plugins/link'
+import 'tinymce/plugins/lists'
+import 'tinymce/plugins/preview'
+import 'tinymce/plugins/searchreplace'
+import 'tinymce/plugins/table'
+import 'tinymce/plugins/visualblocks'
+import 'tinymce/plugins/wordcount'
+import oxideSkinUrl from 'tinymce/skins/ui/oxide/skin.min.css?url'
+import oxideDarkSkinUrl from 'tinymce/skins/ui/oxide-dark/skin.min.css?url'
 
-const extensions = [StarterKit, Underline, Link.configure({ openOnClick: false, autolink: true, HTMLAttributes: { rel: 'noopener noreferrer', target: '_blank' } })]
+const isDark = () => document.documentElement.getAttribute('data-theme') === 'dark'
+
+function applyContentTheme(editor: Editor, dark: boolean) {
+  const body = editor.getBody()
+  if (!body) return
+  body.style.backgroundColor = dark ? '#111a17' : '#ffffff'
+  body.style.color = dark ? '#e5ece8' : '#253046'
+}
+
 export default function PolicyEditor({ value, onChange }: { value: string; onChange: (html: string) => void }) {
-  const { t } = useI18n()
-  const editor = useEditor({ extensions, content: value || '<p></p>', onUpdate: ({ editor: current }) => onChange(current.getHTML()), editorProps: { attributes: { class: 'policy-editor-content', 'aria-label': t('editor_content_label') } } })
-  useEffect(() => { if (editor && editor.getHTML() !== (value || '<p></p>')) editor.commands.setContent(value || '<p></p>', { emitUpdate: false }) }, [editor, value])
-  if (!editor) return null
-  const applyLink = () => { const previous = editor.getAttributes('link').href as string | undefined; const href = window.prompt(t('editor_enter_url'), previous || 'https://'); if (href === null) return; if (!href.trim()) editor.chain().focus().unsetLink().run(); else editor.chain().focus().setLink({ href }).run() }
-  const tools: [DictKey, () => unknown, boolean, ReactNode][] = [
-    ['editor_bold', () => editor.chain().focus().toggleBold().run(), editor.isActive('bold'), <b key="b">B</b>],
-    ['editor_italic', () => editor.chain().focus().toggleItalic().run(), editor.isActive('italic'), <i key="i">I</i>],
-    ['editor_underline', () => editor.chain().focus().toggleUnderline().run(), editor.isActive('underline'), <u key="u">U</u>],
-    ['editor_strike', () => editor.chain().focus().toggleStrike().run(), editor.isActive('strike'), <s key="s">S</s>],
-    ['editor_heading1', () => editor.chain().focus().toggleHeading({ level: 1 }).run(), editor.isActive('heading', { level: 1 }), 'H1'],
-    ['editor_heading2', () => editor.chain().focus().toggleHeading({ level: 2 }).run(), editor.isActive('heading', { level: 2 }), 'H2'],
-    ['editor_bullet_list', () => editor.chain().focus().toggleBulletList().run(), editor.isActive('bulletList'), '• List'],
-    ['editor_numbered_list', () => editor.chain().focus().toggleOrderedList().run(), editor.isActive('orderedList'), '1. List'],
-    ['editor_quote', () => editor.chain().focus().toggleBlockquote().run(), editor.isActive('blockquote'), '❞'],
-    ['editor_code_block', () => editor.chain().focus().toggleCodeBlock().run(), editor.isActive('codeBlock'), '</>'],
-    ['editor_link', applyLink, editor.isActive('link'), '↗ Link'],
-  ]
-  return <div className="policy-editor">
-    <div className="policy-editor-toolbar" role="toolbar" aria-label={t('editor_toolbar_label')}>
-      {tools.map(([label, run, active, icon]) => <button key={label} type="button" title={t(label)} aria-label={t(label)} className={active ? 'active' : ''} onMouseDown={(event) => event.preventDefault()} onClick={run}>{icon}</button>)}
-      <span className="policy-editor-divider" />
-      <button type="button" title={t('editor_undo')} aria-label={t('editor_undo')} onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().undo().run()}>↶</button>
-      <button type="button" title={t('editor_redo')} aria-label={t('editor_redo')} onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().redo().run()}>↷</button>
+  const { t, lang } = useI18n()
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const editorRef = useRef<Editor | null>(null)
+  const onChangeRef = useRef(onChange)
+  const lastSent = useRef(value)
+  const darkRef = useRef(isDark())
+  const [dark, setDark] = useState(isDark)
+  onChangeRef.current = onChange
+  darkRef.current = dark
+
+  useEffect(() => {
+    const obs = new MutationObserver(() => setDark(isDark()))
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    return () => obs.disconnect()
+  }, [])
+
+  // Load the selected TinyMCE skin as a separate local asset (not from a CDN).
+  useEffect(() => {
+    const link = document.createElement('link')
+    link.rel = 'stylesheet'
+    link.href = dark ? oxideDarkSkinUrl : oxideSkinUrl
+    link.dataset.policyEditorSkin = 'true'
+    document.head.appendChild(link)
+    if (editorRef.current) applyContentTheme(editorRef.current, dark)
+    return () => link.remove()
+  }, [dark])
+
+  useEffect(() => {
+    const target = textareaRef.current
+    if (!target) return
+    let cancelled = false
+    tinymce
+      .init({
+        target,
+        height: 320,
+        menubar: 'file edit view insert format tools table help',
+        directionality: lang === 'fa' || lang === 'ar' ? 'rtl' : 'ltr',
+        plugins:
+          'advlist anchor autolink charmap code directionality fullscreen help image insertdatetime link lists preview searchreplace table visualblocks wordcount',
+        toolbar:
+          'undo redo | blocks fontfamily fontsize | bold italic underline strikethrough | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | link image table | removeformat code preview fullscreen help',
+        promotion: false,
+        branding: false,
+        skin: false,
+        content_css: false,
+        content_style:
+          'body { font-family: -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 14px; line-height: 1.6; } table { border-collapse: collapse; width: 100%; } td, th { border: 1px solid #d1d5db; padding: 6px; } img { max-width: 100%; height: auto; }',
+        setup: (editor) => {
+          editorRef.current = editor
+          editor.on('init', () => applyContentTheme(editor, darkRef.current))
+          editor.on('change keyup input', () => {
+            const html = editor.getContent()
+            lastSent.current = html
+            onChangeRef.current(html)
+          })
+        },
+      })
+      .then((editors) => {
+        if (cancelled) {
+          editors.forEach((editor) => editor.remove())
+          return
+        }
+        editorRef.current = editors[0] ?? null
+      })
+      .catch((error: unknown) => {
+        // Keep the source textarea usable if TinyMCE fails to initialise.
+        console.error('TinyMCE failed to initialize', error)
+      })
+    return () => {
+      cancelled = true
+      const editor = editorRef.current
+      if (editor) {
+        target.value = editor.getContent()
+        editor.remove()
+      }
+      editorRef.current = null
+    }
+  }, [])
+
+  // Sync when the parent swaps the value (e.g. opening a different policy).
+  useEffect(() => {
+    if (value !== lastSent.current) {
+      lastSent.current = value
+      if (editorRef.current) editorRef.current.setContent(value || '<p></p>')
+      else if (textareaRef.current) textareaRef.current.value = value || '<p></p>'
+    }
+  }, [value])
+
+  return (
+    <div className="policy-editor">
+      <textarea ref={textareaRef} defaultValue={value || '<p></p>'} aria-label={t('editor_content_label')} />
     </div>
-    <EditorContent editor={editor} />
-    <div className="policy-editor-footer">{t('editor_characters').replace('{count}', String(editor.getText().length))}</div>
-  </div>
+  )
 }

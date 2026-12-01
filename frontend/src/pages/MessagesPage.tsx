@@ -6,11 +6,16 @@ import { fetchRooms, searchMessages, updateRoom, archiveRoom } from '../features
 import { useAuth, isHigherUp } from '../features/auth/hooks/useAuth'
 import { useToast } from '../components/Toast'
 import { useI18n } from '../lib/i18n'
+import { fmtRelative } from '../lib/format'
 import type { ChatMessage, ChatRoom } from '../lib/types'
+
+function roomInitials(name: string) {
+  return name.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase() || '?'
+}
 
 export default function MessagesPage() {
   const { user } = useAuth()
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const [params, setParams] = useSearchParams()
   const [rooms, setRooms] = useState<ChatRoom[]>([])
   const [query, setQuery] = useState('')
@@ -71,6 +76,23 @@ export default function MessagesPage() {
     setResults(await searchMessages(query.trim()))
   }
 
+  const renderRoom = (r: ChatRoom) => (
+    <button key={r.id} className={`chat-item ${active?.id === r.id ? 'active' : ''}`} onClick={() => setParams({ room: String(r.id) })}>
+      <span className={`chat-av ${r.kind === 'channel' ? 'channel sq' : 'group'} ${r.is_archived ? 'archived' : ''}`}>
+        {r.kind === 'channel' ? '#' : roomInitials(r.name)}
+      </span>
+      <span className="ci-main">
+        <span className="ci-top">
+          <strong>{r.kind === 'channel' ? '# ' : ''}{localRoomName(r)}</strong>
+          {r.last_message_at && <time>{fmtRelative(r.last_message_at, lang)}</time>}
+        </span>
+        <span className="ci-preview">
+          {r.last_message_body ? <><b>{r.last_message_author}:</b> {r.last_message_body}</> : t('no_data')}
+        </span>
+      </span>
+    </button>
+  )
+
   return (
     <>
       <PageHeader eyebrow={t('nav_collaboration')} title={t('messages')} sub={t('messages_sub')} />
@@ -96,31 +118,30 @@ export default function MessagesPage() {
           {results.length === 0 && <div className="empty">{t('no_matching_messages')}</div>}
         </section>
       ) : (
-        <section className="card chat">
-          <aside className="channels messages-room-list">
-            <h4>{t('messages')}</h4>
-            <label className="messages-room-search"><span>⌕</span><input value={roomQuery} onChange={(event) => setRoomQuery(event.target.value)} placeholder={t('chat_search')} aria-label={t('chat_search')} /></label>
-            <div className="messages-room-filters" role="group" aria-label={t('messages')}>
-              {(['all','channels','groups','archived'] as const).map((filter) => <button key={filter} className={roomFilter === filter ? 'active' : ''} onClick={() => setRoomFilter(filter)}>{t(({ all: 'filter_all', channels: 'filter_channels', groups: 'filter_groups', archived: 'filter_archived' } as const)[filter])}</button>)}
+        <section className="card chat-shell">
+          <aside className="chat-list-col">
+            <div className="cl-head">
+              <h2>{t('messages')}</h2>
+              <span className="cl-count">{rooms.filter((r) => !r.is_archived).length}</span>
             </div>
-            {channels.length > 0 && <h4>{t('channels_label')}</h4>}
-            {channels.map((r) => (
-              <button key={r.id} className={active?.id === r.id ? 'on' : ''} onClick={() => setParams({ room: String(r.id) })}>
-                # {localRoomName(r)}
-              </button>
-            ))}
-            {groups.length > 0 && <h4>{t('group_chats')}</h4>}
-            {groups.map((r) => (
-              <button key={r.id} className={active?.id === r.id ? 'on' : ''} onClick={() => setParams({ room: String(r.id) })}>
-                ◌ {localRoomName(r)}
-              </button>
-            ))}
-            {shownRooms.length === 0 && <div className="muted" style={{ fontSize: 10.5, padding: 8 }}>{t(roomFilter === 'archived' ? 'no_archived_chats' : 'no_conversations')}</div>}
+            <div className="cl-search">
+              <label className="cl-search-box"><span>⌕</span><input value={roomQuery} onChange={(event) => setRoomQuery(event.target.value)} placeholder={t('chat_search')} aria-label={t('chat_search')} /></label>
+              <div className="cl-chips" role="group" aria-label={t('messages')}>
+                {(['all','channels','groups','archived'] as const).map((filter) => <button key={filter} className={roomFilter === filter ? 'active' : ''} onClick={() => setRoomFilter(filter)}>{t(({ all: 'filter_all', channels: 'filter_channels', groups: 'filter_groups', archived: 'filter_archived' } as const)[filter])}</button>)}
+              </div>
+            </div>
+            <div className="cl-scroll">
+              {channels.length > 0 && <div className="cl-label">{t('channels_label')}</div>}
+              {channels.map(renderRoom)}
+              {groups.length > 0 && <div className="cl-label">{t('group_chats')}</div>}
+              {groups.map(renderRoom)}
+              {shownRooms.length === 0 && <div className="cl-empty">{t(roomFilter === 'archived' ? 'no_archived_chats' : 'no_conversations')}</div>}
+            </div>
           </aside>
           {active ? (
-            <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, minHeight: 0, flex: 1 }}>
               {isAdmin(active) && (
-                <div style={{ display: 'flex', gap: 8, padding: '10px 14px', borderBottom: '1px solid var(--line)', flexWrap: 'wrap' }}>
+                <div className="conv-tools">
                   <button className="filter" onClick={() => setSettingsOpen((o) => !o)}>
                     ⚙ {t('chat_permissions')}
                   </button>
@@ -137,7 +158,7 @@ export default function MessagesPage() {
                 </div>
               )}
               {settingsOpen && isAdmin(active) && (
-                <div className="card" style={{ borderRadius: 0, borderInline: 0, padding: '12px 14px' }}>
+                <div className="perm-panel">
                   <div className="muted" style={{ fontSize: 10.5, marginBottom: 8 }}>
                     {t('chat_permission_explanation')}
                   </div>

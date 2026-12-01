@@ -244,3 +244,49 @@ class DigestTests(TestCase):
         self.assertEqual(mail.outbox[0].to, ["daily@example.com"])
         self.assertEqual(send_weekly_digest(), 1)
         self.assertEqual(mail.outbox[1].to, ["weekly@example.com"])
+
+
+class ContactDirectoryTests(TestCase):
+    def setUp(self):
+        self.ceo = User.objects.create_user("contact-ceo", password="demo1234", position="ceo")
+        self.member = User.objects.create_user("contact-member", password="demo1234", position="member")
+
+    def test_company_info_is_readable_and_only_higher_ups_can_change_it(self):
+        client = APIClient()
+        client.force_authenticate(self.ceo)
+        response = client.get("/api/accounts/company-info/1/")
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data["id"], 1)
+
+        response = client.patch(
+            "/api/accounts/company-info/1/",
+            {"name": "Orbito HQ", "email": "hello@example.com"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data["name"], "Orbito HQ")
+
+        client.force_authenticate(self.member)
+        self.assertEqual(client.get("/api/accounts/company-info/1/").status_code, 200)
+        self.assertEqual(
+            client.patch("/api/accounts/company-info/1/", {"name": "Changed"}, format="json").status_code,
+            403,
+        )
+        self.assertEqual(client.delete("/api/accounts/company-info/1/").status_code, 403)
+
+    def test_staff_social_links_are_included_in_directory_data(self):
+        from apps.accounts.models import SocialLink
+
+        link = SocialLink.objects.create(
+            user=self.member,
+            platform="github",
+            url="https://github.com/orbito",
+        )
+        client = APIClient()
+        client.force_authenticate(self.ceo)
+        response = client.get("/api/accounts/")
+        self.assertEqual(response.status_code, 200)
+        rows = response.data.get("results", response.data)
+        person = next(row for row in rows if row["id"] == self.member.id)
+        self.assertEqual(person["social_links"][0]["id"], link.id)
+        self.assertEqual(person["social_links"][0]["url"], "https://github.com/orbito")
