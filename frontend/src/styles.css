@@ -184,8 +184,11 @@ html[data-theme='dark'] .msg.me { background: #22453a; }
 html[data-theme='dark'] .bar { background: #2c5c4a; }
 .bar-wrap small { font-size: 9px; color: var(--mut); }
 .setting { padding: 13px 19px; border-top: 1px solid var(--soft); display: flex; justify-content: space-between; align-items: center; gap: 14px; }
-.setting b { font-size: 12.5px; }
-.switch { width: 42px; height: 24px; border-radius: 14px; background: #cdd6d1; padding: 3px; border: 0; cursor: pointer; flex: 0 0 auto; display: flex; align-items: center; justify-content: flex-start; transition: background-color 0.2s ease; }
+.setting b { display: inline-block; font-size: 12.5px; margin-inline-end: .35em; vertical-align: baseline; }
+b + small, strong + small { margin-inline-start: .3em; }
+.setting span { line-height: 1.55; }
+.setting small { display: inline; }
+.switch { width: 42px; height: 24px; direction: ltr; border-radius: 14px; background: #cdd6d1; padding: 3px; border: 0; cursor: pointer; flex: 0 0 auto; display: flex; align-items: center; justify-content: flex-start; transition: background-color 0.2s ease; }
 .switch span { display: block; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0002; transform: translateX(0); transition: transform 0.2s ease; }
 .switch.on { background: var(--g); }
 .switch.on span { transform: translateX(18px); }

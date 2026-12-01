@@ -39,7 +39,7 @@ export default function DashboardPage() {
   return (
     <>
       <PageHeader
-        eyebrow={new Date().toLocaleDateString(lang === 'fa' ? 'fa-IR' : 'en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+        eyebrow={new Date().toLocaleDateString(lang === 'fa' ? 'fa-IR' : lang === 'ar' ? 'ar' : lang === 'fr' ? 'fr-FR' : 'en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
         title={`${t('greeting')}, ${user?.first_name || user?.username} ✦`}
         sub={t('pulse')}
         action={

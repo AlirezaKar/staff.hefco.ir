@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../features/auth/hooks/useAuth'
-import { useI18n, type DictKey } from '../lib/i18n'
+import { useI18n, type DictKey, type Lang } from '../lib/i18n'
 import { Avatar } from '../components/Avatar'
 import { NotificationBell } from '../features/notifications/components/NotificationBell'
 import { DarkModeToggle } from '../features/settings/components/DarkModeToggle'
@@ -75,9 +75,11 @@ export default function AppShell() {
             >
               <input className="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={`⌕ ${t('search')}`} aria-label={t('search')} />
             </form>
-            <select className="lang" value={lang} onChange={(e) => setLang(e.target.value as 'en' | 'fa')} aria-label={t('language')}>
+            <select className="lang" value={lang} onChange={(e) => setLang(e.target.value as Lang)} aria-label={t('language')}>
               <option value="en">EN · English</option>
               <option value="fa">FA · فارسی</option>
+              <option value="fr">FR · Français</option>
+              <option value="ar">AR · العربية</option>
             </select>
             <DarkModeToggle />
             <NotificationBell />

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { PageHeader } from '../components/PageHeader'
 import { Avatar } from '../components/Avatar'
 import { useAuth } from '../features/auth/hooks/useAuth'
+import { useI18n } from '../lib/i18n'
 import { updateUser } from '../features/auth/api/authApi'
 import { fetchMemberships, fetchTeams } from '../features/teams/api/teamsApi'
 import { useToast } from '../components/Toast'
@@ -11,7 +12,8 @@ import type { Membership, Team } from '../lib/types'
 const ROLE: Record<string, string> = { ceo: 'Chief Executive', hr: 'People Operations', leader: 'Team Leader', member: 'Team Member' }
 
 export default function ProfilePage() {
-  const { user, refreshUser } = useAuth()
+  const { user, refreshUser, logout } = useAuth()
+  const { t } = useI18n()
   const toast = useToast()
   const [memberships, setMemberships] = useState<Membership[]>([])
   const [teams, setTeams] = useState<Team[]>([])
@@ -148,6 +150,7 @@ export default function ProfilePage() {
         <article className="card"><div className="cardtop"><h2>Account</h2></div><div className="profile-account-row"><Avatar name={user?.full_name} initials={user?.initials} src={user?.profile_picture} /><span><b>{user?.full_name || user?.username}</b><small>{user?.email}</small></span></div><div className="profile-detail profile-role"><span>Workspace role</span><b>{ROLE[user?.position || 'member']}</b></div></article>
         <article className="card"><div className="cardtop"><h2>Profile photo</h2></div><div className="profile-photo-help"><p>Upload a square profile photo. You can crop and zoom before saving.</p><button className="btn ghost" onClick={() => fileRef.current?.click()}>Choose image</button><small>JPG, PNG, GIF or WebP · up to 12 MB</small></div></article>
         <article className="card"><div className="setting"><span><b>Account preferences</b><small className="muted">Language, appearance and notifications.</small></span><Link className="btn ghost" to="/settings">Settings</Link></div></article>
+        <article className="card"><div className="setting"><span><b>{t('logout')}</b><small className="muted">End your current session on this device.</small></span><button className="btn danger" onClick={() => void logout()}>{t('logout')}</button></div></article>
       </aside>
     </section>
 

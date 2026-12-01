@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 
-export type Lang = 'en' | 'fa'
+export type Lang = 'en' | 'fa' | 'fr' | 'ar'
 
 const dict = {
   en: {
@@ -109,6 +109,7 @@ const dict = {
     team_lead_note: 'Only Team Leaders and above can assign people.',
     draft_badge: 'Draft — returned for changes',
     rejected_reason: 'Reviewer note',
+    in_app_help: 'Toast and bell notifications inside the platform.', digest_help: 'Scheduled summary email of unread activity.', mentions_help: 'Always highlight @mentions as urgent.', edits_help: 'Notify me when a task I follow is edited.', cadence_help: 'How often the summary is delivered.', language_help: 'Choose the interface language.', dark_enabled: 'Dark theme enabled', light_enabled: 'Light theme enabled',
   },
   fa: {
     overview: 'نمای کلی',
@@ -216,6 +217,19 @@ const dict = {
     team_lead_note: 'فقط سرگروه‌ها و بالاتر می‌توانند افراد را مسئول کنند.',
     draft_badge: 'پیش‌نویس — برای اصلاح بازگردانده شد',
     rejected_reason: 'یادداشت بازبین',
+    in_app_help: 'اعلان‌های داخل برنامه و زنگ اعلان.', digest_help: 'خلاصه زمان‌بندی‌شده فعالیت‌های خوانده‌نشده.', mentions_help: 'اشاره‌های @ را همیشه فوری برجسته کن.', edits_help: 'هنگام ویرایش وظیفه‌ای که دنبال می‌کنید اطلاع بده.', cadence_help: 'فاصله ارسال خلاصه.', language_help: 'زبان رابط را انتخاب کنید.', dark_enabled: 'حالت تاریک فعال است', light_enabled: 'حالت روشن فعال است',
+  },
+  fr: {
+    overview: 'Vue d’ensemble', tasks: 'Mes tâches', people: 'Personnes et équipes', messages: 'Messages', meetings: 'Réunions', reports: 'Rapports', settings: 'Paramètres', profile: 'Mon profil',
+    search: 'Rechercher des personnes, équipes, tâches…', greeting: 'Bonjour', pulse: 'Voici l’activité de votre organisation aujourd’hui.', org_health: 'Tâches terminées', active_people: 'Personnes actives', in_progress: 'Tâches en cours', pending: 'Approbations en attente', priority: 'Tâches prioritaires', view_all: 'Voir toutes les tâches →', up_next: 'À suivre', activity: 'Activité récente', join: 'Rejoindre la réunion', create_task: '+ Créer une tâche', all_tasks: 'Toutes les tâches', task_sub: 'Suivez, attribuez, approuvez et examinez le travail', to_review: 'À examiner', inprog: 'En cours', on_hold: 'En pause', done: 'Terminé', board: 'Tableau', all_teams: 'Toutes les équipes', status: 'Statut',
+    directory: 'Annuaire des employés', directory_sub: 'Gérez les membres, rôles, accès et équipes', invite: '+ Inviter une personne', person: 'Personne', team: 'Équipe', position: 'Poste', access: 'Accès', manage: 'Gérer', org_chart: 'Organigramme', messages_sub: 'Conversations, annonces et connaissances consultables', meetings_sub: 'Planifiez et rejoignez des réunions sécurisées', schedule: '+ Planifier une réunion', reports_sub: 'Vue opérationnelle des personnes et de la charge de travail', trend: 'Tendance des tâches terminées', workload: 'Charge par équipe', settings_sub: 'Préférences, notifications et sécurité de l’espace de travail', notif_prefs: 'Préférences de notification', in_app: 'Notifications dans l’application', digest: 'Résumé par e-mail', mentions: 'Mentions', edits: 'Modifications mineures des tâches', dark: 'Mode sombre', language: 'Langue', digest_cadence: 'Fréquence du résumé', daily: 'Quotidien', weekly: 'Hebdomadaire', off: 'Désactivé', logout: 'Se déconnecter',
+    my_tasks: 'Mes tâches', all: 'Tout', new_task: 'Créer une tâche', title: 'Titre de la tâche', description: 'Description', deadline: 'Échéance', assignees: 'Responsables', save: 'Enregistrer', cancel: 'Annuler', create: 'Créer', comments: 'Journal d’activité', report: 'Rapport d’achèvement', approve: 'Approuver', reject: 'Refuser', resubmit: 'Renvoyer', edit: 'Modifier', delete: 'Supprimer', login: 'Se connecter', username: 'Nom d’utilisateur', password: 'Mot de passe', login_sub: 'Bienvenue dans votre espace de travail.', send: 'Envoyer', write_msg: 'Écrire un message…', channels: 'Canaux', groups: 'Discussions de groupe', today: 'Aujourd’hui', no_data: 'Rien pour le moment', loading: 'Chargement…', demos: 'Comptes de démonstration', scheduled: 'Planifiées', instant: 'Démarrer une réunion immédiate', duration: 'Durée (min)', invitees: 'Invités', join_now: 'Rejoindre', members: 'Membres', reports_done: 'Terminées', completion_rate: 'Taux d’achèvement', total_tasks: 'Total des tâches', dashboard: 'Tableau de bord', saved: 'Enregistré', created: 'Créé', search_results: 'Résultats de recherche', select_task: 'Sélectionnez une tâche pour voir les détails', attach: 'Pièce jointe', team_lead_note: 'Seuls les responsables et supérieurs peuvent attribuer des personnes.', draft_badge: 'Brouillon — renvoyé pour modifications', rejected_reason: 'Note du réviseur', in_app_help: 'Notifications et alertes dans la plateforme.', digest_help: 'Résumé planifié des activités non lues.', mentions_help: 'Mettre toujours les mentions @ en évidence.', edits_help: 'M’avertir des modifications des tâches suivies.', cadence_help: 'Fréquence d’envoi du résumé.', language_help: 'Choisissez la langue de l’interface.', dark_enabled: 'Thème sombre activé', light_enabled: 'Thème clair activé',
+  },
+  ar: {
+    overview: 'نظرة عامة', tasks: 'مهامي', people: 'الأشخاص والفرق', messages: 'الرسائل', meetings: 'الاجتماعات', reports: 'التقارير', settings: 'الإعدادات', profile: 'ملفي الشخصي',
+    search: 'ابحث عن أشخاص أو فرق أو مهام…', greeting: 'صباح الخير', pulse: 'إليك ملخص مؤسستك اليوم.', org_health: 'المهام المكتملة', active_people: 'الأشخاص النشطون', in_progress: 'المهام قيد التنفيذ', pending: 'الموافقات المعلقة', priority: 'المهام ذات الأولوية', view_all: 'عرض جميع المهام ←', up_next: 'التالي', activity: 'النشاط الأخير', join: 'انضم إلى الاجتماع', create_task: '+ إنشاء مهمة', all_tasks: 'كل المهام', task_sub: 'تتبّع العمل ووزّعه ووافق عليه وراجعه', to_review: 'للمراجعة', inprog: 'قيد التنفيذ', on_hold: 'معلّق', done: 'مكتمل', board: 'لوحة', all_teams: 'كل الفرق', status: 'الحالة',
+    directory: 'دليل الموظفين', directory_sub: 'إدارة العضويات والأدوار والصلاحيات والفرق', invite: '+ دعوة شخص', person: 'الشخص', team: 'الفريق', position: 'المنصب', access: 'الصلاحية', manage: 'إدارة', org_chart: 'الهيكل التنظيمي', messages_sub: 'محادثات وإعلانات ومعرفة قابلة للبحث', meetings_sub: 'جدولة اجتماعات آمنة والانضمام إليها', schedule: '+ جدولة اجتماع', reports_sub: 'عرض تشغيلي للأشخاص وعبء العمل', trend: 'اتجاه إنجاز المهام', workload: 'عبء العمل حسب الفريق', settings_sub: 'إعدادات مساحة العمل والإشعارات والأمان', notif_prefs: 'تفضيلات الإشعارات', in_app: 'إشعارات التطبيق', digest: 'ملخص البريد الإلكتروني', mentions: 'الإشارات', edits: 'تعديلات المهام البسيطة', dark: 'الوضع الداكن', language: 'اللغة', digest_cadence: 'تكرار الملخص', daily: 'يومي', weekly: 'أسبوعي', off: 'إيقاف', logout: 'تسجيل الخروج',
+    my_tasks: 'مهامي', all: 'الكل', new_task: 'إنشاء مهمة', title: 'عنوان المهمة', description: 'الوصف', deadline: 'الموعد النهائي', assignees: 'المكلّفون', save: 'حفظ', cancel: 'إلغاء', create: 'إنشاء', comments: 'سجل النشاط', report: 'تقرير الإنجاز', approve: 'موافقة', reject: 'رفض', resubmit: 'إعادة الإرسال', edit: 'تعديل', delete: 'حذف', login: 'تسجيل الدخول', username: 'اسم المستخدم', password: 'كلمة المرور', login_sub: 'مرحبًا بعودتك إلى مساحة العمل.', send: 'إرسال', write_msg: 'اكتب رسالة…', channels: 'القنوات', groups: 'محادثات جماعية', today: 'اليوم', no_data: 'لا يوجد شيء هنا بعد', loading: 'جارٍ التحميل…', demos: 'حسابات تجريبية', scheduled: 'مجدول', instant: 'بدء اجتماع فوري', duration: 'المدة (دقيقة)', invitees: 'المدعوون', join_now: 'انضم الآن', members: 'الأعضاء', reports_done: 'مكتمل', completion_rate: 'معدل الإنجاز', total_tasks: 'إجمالي المهام', dashboard: 'لوحة المعلومات', saved: 'تم الحفظ', created: 'تم الإنشاء', search_results: 'نتائج البحث', select_task: 'اختر مهمة لعرض التفاصيل', attach: 'مرفق', team_lead_note: 'يمكن لقادة الفرق وما فوقهم فقط تعيين الأشخاص.', draft_badge: 'مسودة — أُعيدت للتعديل', rejected_reason: 'ملاحظة المراجع', in_app_help: 'تنبيهات داخل التطبيق.', digest_help: 'ملخص مجدول للنشاط غير المقروء.', mentions_help: 'إبراز الإشارات @ كتنبيهات عاجلة.', edits_help: 'إشعاري عند تعديل مهمة أتابعها.', cadence_help: 'معدل إرسال الملخص.', language_help: 'اختر لغة الواجهة.', dark_enabled: 'الوضع الداكن مفعّل', light_enabled: 'الوضع الفاتح مفعّل',
   },
 } as const
 
@@ -234,10 +248,10 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(() => ((localStorage.getItem('lang') as Lang) || 'en'))
   useEffect(() => {
     document.documentElement.lang = lang
-    document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr'
+    document.documentElement.dir = lang === 'fa' || lang === 'ar' ? 'rtl' : 'ltr'
     localStorage.setItem('lang', lang)
   }, [lang])
-  const t = useCallback((k: DictKey) => dict[lang][k] ?? dict.en[k] ?? k, [lang])
+  const t = useCallback((k: DictKey) => (dict[lang] as Partial<Record<DictKey, string>>)[k] ?? dict.en[k] ?? k, [lang])
   const value = useMemo<I18nCtx>(
     () => ({ lang, dir: lang === 'fa' ? 'rtl' : 'ltr', setLang: setLangState, t }),
     [lang, t],
