@@ -21,8 +21,8 @@ const NAV_GROUPS: { id: string; label: DictKey; items: { to: string; key: DictKe
     { to: '/reports', key: 'reports', icon: '◈' },
   ] },
   { id: 'account', label: 'nav_account', items: [
-    { to: '/profile', key: 'profile', icon: '◉' },
-    { to: '/settings', key: 'settings', icon: '⚙' },
+    { to: '/policies', key: 'company_policies', icon: '▤' },
+    { to: '/contacts', key: 'contacts', icon: '♧' },
   ] },
 ]
 

@@ -14,6 +14,8 @@ import SettingsPage from '../pages/SettingsPage'
 import ProfilePage from '../pages/ProfilePage'
 import SearchPage from '../pages/SearchPage'
 import MeetingRoomPage from '../pages/MeetingRoomPage'
+import ContactsPage from '../pages/ContactsPage'
+import PoliciesPage from '../pages/PoliciesPage'
 
 function Protected({ children }: { children: JSX.Element }) {
   const { user, loading } = useAuth()
@@ -47,6 +49,8 @@ export default function App() {
                 <Route path="/tasks" element={<TasksPage />} />
                 <Route path="/tasks/:taskId" element={<TasksPage />} />
                 <Route path="/people" element={<PeoplePage />} />
+                <Route path="/contacts" element={<ContactsPage />} />
+                <Route path="/policies" element={<PoliciesPage />} />
                 <Route path="/messages" element={<MessagesPage />} />
                 <Route path="/meetings" element={<MeetingsPage />} />
                 <Route path="/meetings/:meetingId/room" element={<MeetingRoomPage />} />

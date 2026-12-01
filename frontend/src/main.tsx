@@ -4,6 +4,7 @@ import App from './app/App'
 import './styles.css'
 import './responsive.css'
 import './sidebar.css'
+import './pages/new-pages.css'
 
 // apply saved theme before first paint to avoid a flash
 const saved = localStorage.getItem('theme')

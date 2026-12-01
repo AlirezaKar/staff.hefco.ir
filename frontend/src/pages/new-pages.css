@@ -1,0 +1,47 @@
+.contacts-page,.policies-page { min-width: 0; }
+.contacts-toolbar { margin: 20px 0 17px; display: flex; align-items: center; gap: 16px; }
+.contacts-search,.policy-search { min-width: 0; max-width: 500px; flex: 1; height: 42px; display: flex; align-items: center; gap: 9px; padding: 0 13px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--mut); }
+.contacts-search:focus-within,.policy-search:focus-within { border-color: var(--g); }
+.contacts-search input,.policy-search input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; }
+.contacts-count,.policy-result-count { color: var(--mut); font-size: 11px; }
+.contacts-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,230px),1fr)); gap: 13px; }
+.contacts-grid .skeleton { min-height: 150px; }
+.contact-card { min-width: 0; padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); box-shadow: var(--shadow); }
+.contact-card-top { display: flex; justify-content: space-between; align-items: center; }
+.contact-card .av { width: 46px; height: 46px; font-size: 14px; }
+.contact-presence { width: 8px; height: 8px; border-radius: 50%; background: #39b887; }
+.contact-card h2 { margin: 14px 0 3px; overflow-wrap: anywhere; font-size: 15px; }
+.contact-role { min-height: 18px; color: var(--mut); font-size: 11px; }
+.contact-email { max-width: 100%; margin-top: 13px; display: flex; align-items: center; gap: 7px; color: var(--g); font-size: 11px; }
+.contact-email span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.contacts-empty { margin-top: 18px; padding: 38px 20px; text-align: center; }
+.contacts-empty > span { display: inline-grid; place-items: center; width: 42px; height: 42px; margin-bottom: 10px; border-radius: 12px; background: var(--soft); color: var(--g); font-size: 23px; }
+.contacts-empty h2 { font-size: 15px; }
+.contacts-empty p { margin-top: 5px; color: var(--mut); font-size: 11px; }
+.policy-intro { margin: 18px 0 14px; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.policy-intro > div { min-width: 0; display: flex; align-items: center; gap: 11px; }
+.policy-intro-icon,.policy-icon { width: 40px; height: 40px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 11px; background: #d8ef4c26; color: var(--g); font-size: 19px; }
+.policy-intro b { font-size: 12px; }
+.policy-intro p { margin-top: 3px; color: var(--mut); font-size: 10.5px; }
+.policy-search { flex: 0 1 300px; }
+.policy-filters { display: flex; gap: 7px; overflow-x: auto; padding: 3px 0 9px; scrollbar-width: thin; }
+.policy-filter { flex: 0 0 auto; padding: 7px 12px; border: 1px solid var(--line); border-radius: 99px; background: var(--card); color: var(--mut); font-size: 10.5px; cursor: pointer; }
+.policy-filter.selected { border-color: var(--g); background: var(--g); color: #fff; }
+.policy-result-count { margin: 5px 0 11px; }
+.policy-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,265px),1fr)); gap: 13px; }
+.policy-card { min-width: 0; min-height: 186px; padding: 17px; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 14px; background: var(--card); box-shadow: var(--shadow); color: var(--ink); text-align: start; cursor: pointer; transition: transform .18s,border-color .18s,box-shadow .18s; }
+.policy-card:hover { transform: translateY(-2px); border-color: #116b5466; box-shadow: 0 10px 26px #17362e12; }
+.policy-card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.policy-category { padding: 4px 8px; border-radius: 99px; background: var(--soft); color: var(--g); font-size: 9px; font-weight: 700; }
+.policy-card h2 { margin-bottom: 6px; font-size: 14px; }
+.policy-summary { flex: 1; color: var(--mut); font-size: 10.5px; line-height: 1.7; }
+.policy-card-foot { margin-top: 13px; padding-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--line); }
+.policy-card-foot span { min-width: 0; overflow: hidden; color: var(--mut); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.policy-card-foot b { flex: 0 0 auto; color: var(--g); font-size: 10px; }
+.policy-detail { padding-top: 12px; }
+.policy-detail > p { margin: 12px 0; color: var(--mut); line-height: 1.7; }
+.policy-detail h3 { margin: 18px 0 9px; font-size: 13px; }
+.policy-detail ul { padding-inline-start: 20px; color: var(--ink); }
+.policy-detail li { margin: 8px 0; line-height: 1.6; }
+.policy-detail .policy-owner { padding-top: 12px; border-top: 1px solid var(--line); font-size: 10px; }
+@media(max-width:650px) { .contacts-toolbar,.policy-intro { align-items: stretch; flex-direction: column; } .contacts-search,.policy-search { max-width: none; flex: 0 0 42px; } .contacts-count { align-self: flex-end; } }
