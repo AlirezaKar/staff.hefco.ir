@@ -12,6 +12,7 @@ urlpatterns=[
  path("api/chat/",include("apps.chat.urls")),
  path("api/meetings/",include("apps.meetings.urls")),
  path("api/notifications/",include("apps.notifications.urls")),
+ path("api/policies/",include("apps.policies.urls")),
  path("api/search/",include("apps.accounts.urls_search")),
  path("api/reports/",include("apps.tasks.urls_reports")),
  path("api/health/",include("apps.accounts.urls_health")),

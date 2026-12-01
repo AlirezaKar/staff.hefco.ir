@@ -13,7 +13,7 @@ INSTALLED_APPS=[
  "django.contrib.admin","django.contrib.auth","django.contrib.contenttypes",
  "django.contrib.sessions","django.contrib.messages","django.contrib.staticfiles",
  "rest_framework","corsheaders","channels","django_filters",
- "apps.accounts","apps.teams","apps.tasks","apps.chat","apps.meetings","apps.notifications","apps.leave",
+ "apps.accounts","apps.teams","apps.tasks","apps.chat","apps.meetings","apps.notifications","apps.leave","apps.policies",
 ]
 MIDDLEWARE=[
  "corsheaders.middleware.CorsMiddleware",
