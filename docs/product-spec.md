@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| **Document** | `spec.md` |
+| **Document** | `docs/product-spec.md` |
 | **Version** | 0.1 — requirements clarified |
-| **Date** | 2026-12-01 |
-| **UI reference** | `index.html` — the "Orbito HR" template (attached to this project; keep it in the repo, e.g. under `design/`) |
+| **Date** | 2026-11-30 |
+| **UI reference** | `design/index.html` — the "Orbito HR" visual reference |
 | **Decision log** | Appendix A — 14 clarifications (D1–D14) resolved with the stakeholder |
 | **Original notes** | Appendix B — preserved verbatim, unmodified |
 

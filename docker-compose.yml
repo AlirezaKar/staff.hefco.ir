@@ -1,3 +1,5 @@
+# Local demo stack. Default credentials/settings are intentionally local-only;
+# use docker-compose.prod.yml with real secrets for deployment.
 services:
   mysql:
     image: mysql:8.4

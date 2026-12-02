@@ -306,9 +306,12 @@ class PasswordRecoveryTests(TestCase):
 
     def test_email_code_profile_check_reset_link_and_one_time_password_change(self):
         import re
+        from datetime import timedelta
+        from unittest.mock import patch
         from urllib.parse import parse_qs, urlsplit
         from django.core import mail
         from django.test import override_settings
+        from django.utils import timezone
 
         with override_settings(
             EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
@@ -350,6 +353,22 @@ class PasswordRecoveryTests(TestCase):
             reset_url = re.search(r"https://staff\.example\.com/reset-password\?[^\s]+", mail.outbox[1].body).group(0)
             query = parse_qs(urlsplit(reset_url).query)
 
+            resend_payload = {
+                "challenge_id": started.data["challenge_id"],
+                "identity_token": verified.data["identity_token"],
+            }
+            too_soon = self.client.post("/api/auth/password-reset/resend-link/", resend_payload, format="json")
+            self.assertEqual(too_soon.status_code, 429)
+            sent_at = timezone.now()
+            with patch("apps.accounts.password_recovery.timezone.now", return_value=sent_at + timedelta(seconds=61)):
+                resent = self.client.post("/api/auth/password-reset/resend-link/", resend_payload, format="json")
+            self.assertEqual(resent.status_code, 202, resent.data)
+            self.assertEqual(len(mail.outbox), 3)
+            resent_url = re.search(r"https://staff\.example\.com/reset-password\?[^\s]+", mail.outbox[2].body).group(0)
+            resent_query = parse_qs(urlsplit(resent_url).query)
+            self.assertNotEqual(query["token"], resent_query["token"])
+            query = resent_query
+
             finish = self.client.post(
                 "/api/auth/password-reset/finish/",
                 {
@@ -363,6 +382,10 @@ class PasswordRecoveryTests(TestCase):
             self.assertEqual(finish.status_code, 200, finish.data)
             self.user.refresh_from_db()
             self.assertTrue(self.user.check_password("Better-2026-Secret!"))
+            from apps.accounts.models import AuditLog
+            audit_entry = AuditLog.objects.get(target_user=self.user)
+            self.assertEqual(audit_entry.action, AuditLog.Action.PASSWORD_RESET_SELF_SERVICE)
+            self.assertEqual(audit_entry.reset_number, 1)
             replay = self.client.post(
                 "/api/auth/password-reset/finish/",
                 {
@@ -386,6 +409,136 @@ class PasswordRecoveryTests(TestCase):
         self.assertEqual(unknown.status_code, 202)
         self.assertEqual(existing.data["detail"], unknown.data["detail"])
         self.assertEqual(len(mail.outbox), 1)
+
+    def test_verification_code_resend_enforces_sixty_second_cooldown(self):
+        from datetime import timedelta
+        from unittest.mock import patch
+        from django.core import mail
+        from django.test import override_settings
+        from django.utils import timezone
+        from apps.accounts.models import PasswordResetChallenge
+
+        with override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend"):
+            first = self.client.post("/api/auth/password-reset/request/", {"email": self.user.email}, format="json")
+            too_soon = self.client.post("/api/auth/password-reset/request/", {"email": self.user.email}, format="json")
+            self.assertEqual(first.status_code, 202)
+            self.assertEqual(too_soon.status_code, 429)
+            self.assertGreater(int(too_soon["Retry-After"]), 0)
+
+            sent_at = timezone.now()
+            with patch("apps.accounts.password_recovery.timezone.now", return_value=sent_at + timedelta(seconds=61)):
+                resent = self.client.post("/api/auth/password-reset/request/", {"email": self.user.email}, format="json")
+
+        self.assertEqual(resent.status_code, 202, resent.data)
+        self.assertNotEqual(first.data["challenge_id"], resent.data["challenge_id"])
+        previous_challenge = PasswordResetChallenge.objects.get(pk=first.data["challenge_id"])
+        self.assertIsNotNone(previous_challenge.consumed_at)
+        self.assertEqual(len(mail.outbox), 2)
+
+
+class HRPasswordResetTests(TestCase):
+    def setUp(self):
+        self.member = User.objects.create_user(
+            "hr-target", password="old-password-123", email="target@example.com",
+            first_name="Riley", last_name="Morgan", phone="555-0100", position="member",
+        )
+        self.hr = User.objects.create_user("people-ops", password="hr-secret-123", position="hr", first_name="Harper")
+        self.ceo = User.objects.create_user("chief", password="ceo-secret-123", position="ceo", first_name="Casey")
+        self.other = User.objects.create_user("ordinary-user", password="user-secret-123", position="member")
+        self.team = Team.objects.create(name="Customer care", lead=self.hr, created_by=self.ceo)
+        Membership.objects.create(user=self.member, team=self.team, role="member")
+        self.public_client = APIClient()
+        self.hr_client = APIClient()
+        self.hr_client.force_authenticate(self.hr)
+
+    def test_public_request_notifies_hr_and_ceo_without_disclosing_account_existence(self):
+        from apps.accounts.models import PasswordResetRequest
+        from apps.notifications.models import Notification
+
+        url = "/api/auth/password-reset/hr-request/"
+        matched = self.public_client.post(url, {"identifier": self.member.email}, format="json")
+        unknown = self.public_client.post(url, {"identifier": "missing-account@example.com"}, format="json")
+        duplicate = self.public_client.post(url, {"identifier": self.member.username}, format="json")
+
+        self.assertEqual(matched.status_code, 202)
+        self.assertEqual(unknown.status_code, matched.status_code)
+        self.assertEqual(unknown.data, matched.data)
+        self.assertEqual(duplicate.data, matched.data)
+        self.assertEqual(PasswordResetRequest.objects.filter(user=self.member).count(), 1)
+        notifications = Notification.objects.filter(kind="password_reset")
+        self.assertEqual(notifications.count(), 2)
+        self.assertEqual(set(notifications.values_list("user_id", flat=True)), {self.hr.id, self.ceo.id})
+        notice = notifications.get(user=self.hr)
+        request_record = PasswordResetRequest.objects.get(user=self.member)
+        self.assertIn(self.member.get_full_name(), notice.body)
+        self.assertEqual(notice.link, f"/hr/password-reset-requests/{request_record.pk}")
+
+    def test_only_hr_or_ceo_can_view_request_and_reset_is_audited_with_sequence(self):
+        from apps.accounts.models import AuditLog, PasswordResetRequest
+
+        self.public_client.post(
+            "/api/auth/password-reset/hr-request/",
+            {"identifier": self.member.username},
+            format="json",
+        )
+        request_record = PasswordResetRequest.objects.get(user=self.member)
+        detail_url = f"/api/accounts/password-reset-requests/{request_record.pk}/"
+        reset_url = f"{detail_url}reset/"
+
+        self.hr_client.force_authenticate(self.other)
+        self.assertEqual(self.hr_client.get(detail_url).status_code, 403)
+        self.assertEqual(self.hr_client.post(reset_url, {}, format="json").status_code, 403)
+
+        self.hr_client.force_authenticate(self.hr)
+        detail = self.hr_client.get(detail_url)
+        self.assertEqual(detail.status_code, 200, detail.data)
+        self.assertEqual(detail.data["requester"]["full_name"], "Riley Morgan")
+        self.assertEqual(detail.data["requester"]["phone"], "555-0100")
+        self.assertEqual(detail.data["requester"]["teams"], [self.team.name])
+        self.assertNotIn("password", detail.data["requester"])
+
+        first_password = "Blue-Cedar-Drift-2026!"
+        first = self.hr_client.post(
+            reset_url,
+            {"new_password": first_password, "confirm_password": first_password},
+            format="json",
+        )
+        self.assertEqual(first.status_code, 200, first.data)
+        self.member.refresh_from_db()
+        self.assertTrue(self.member.check_password(first_password))
+        entry = AuditLog.objects.get(target_user=self.member)
+        self.assertEqual(entry.action, AuditLog.Action.PASSWORD_RESET_HR)
+        self.assertEqual(entry.actor, self.hr)
+        self.assertEqual(entry.reset_number, 1)
+        request_record.refresh_from_db()
+        self.assertEqual(request_record.status, PasswordResetRequest.Status.COMPLETED)
+        self.assertEqual(self.hr_client.post(
+            reset_url,
+            {"new_password": "Another-Cedar-Drift-2026!", "confirm_password": "Another-Cedar-Drift-2026!"},
+            format="json",
+        ).status_code, 409)
+
+        # A later request creates another notification and advances the durable
+        # per-account count rather than overwriting the earlier audit entry.
+        self.public_client.post(
+            "/api/auth/password-reset/hr-request/",
+            {"identifier": self.member.email},
+            format="json",
+        )
+        second_request = PasswordResetRequest.objects.filter(user=self.member, status=PasswordResetRequest.Status.PENDING).get()
+        second_password = "Silver-Pine-Glacier-2027!"
+        second = self.hr_client.post(
+            f"/api/accounts/password-reset-requests/{second_request.pk}/reset/",
+            {"new_password": second_password, "confirm_password": second_password},
+            format="json",
+        )
+        self.assertEqual(second.status_code, 200, second.data)
+        self.assertEqual(second.data["reset_count"], 2)
+        self.assertEqual(AuditLog.objects.filter(target_user=self.member).count(), 2)
+        self.assertEqual(AuditLog.objects.get(target_user=self.member, reset_number=2).actor, self.hr)
+        final_detail = self.hr_client.get(f"/api/accounts/password-reset-requests/{second_request.pk}/")
+        self.assertEqual(final_detail.data["reset_count"], 2)
+        self.assertEqual(len(final_detail.data["audit_history"]), 2)
 
 
 class AdditionalSignInTests(TestCase):

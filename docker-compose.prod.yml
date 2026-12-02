@@ -1,7 +1,8 @@
-# Production override:
+# Production override (terminate HTTPS at a trusted reverse proxy):
 #   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+# Set the required secrets and public host/origin values in the root .env first.
 #
-# Differences from the development stack:
+# Differences from the local demo stack:
 #   * Django runs with the production settings module and DEBUG off
 #   * Uvicorn runs multiple workers
 #   * MySQL and Redis are not published to the host at all
@@ -12,9 +13,10 @@ services:
       DJANGO_SETTINGS_MODULE: config.settings.prod
       DJANGO_DEBUG: "False"
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY in .env}
-      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost}
-      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:8080}
-      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-http://localhost:8080}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:?set ALLOWED_HOSTS in .env}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:?set CORS_ALLOWED_ORIGINS in .env}
+      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:?set CSRF_TRUSTED_ORIGINS in .env}
+      SECURE_COOKIES: "True"
     command: >
       sh -c "python manage.py migrate --noinput &&
              python manage.py collectstatic --noinput &&
@@ -44,6 +46,11 @@ services:
       - static_data:/static:ro
 
   mysql:
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:?set MYSQL_DATABASE in .env}
+      MYSQL_USER: ${MYSQL_USER:?set MYSQL_USER in .env}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in .env}
     restart: always
 
   redis:

@@ -21,8 +21,25 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
-from apps.accounts.models import PasswordResetChallenge, User
+from apps.accounts.models import AuditLog, PasswordResetChallenge, PasswordResetRequest, User
 from apps.teams.models import Membership
+
+
+def write_password_reset_audit(*, actor, target, action, reset_request=None):
+    """Append a password-change event. The caller must hold a lock on target."""
+    reset_number = AuditLog.objects.filter(target_user=target).count() + 1
+    return AuditLog.objects.create(
+        action=action,
+        actor=actor,
+        actor_username=actor.username if actor else "",
+        actor_full_name=(actor.get_full_name() or actor.username) if actor else "",
+        target_user=target,
+        target_username=target.username,
+        target_full_name=target.get_full_name() or target.username,
+        target_email=target.email,
+        reset_number=reset_number,
+        password_reset_request=reset_request,
+    )
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +49,8 @@ RESET_LINK_TTL = timedelta(minutes=15)
 MAX_CODE_ATTEMPTS = 5
 MAX_PROFILE_ATTEMPTS = 5
 MAX_RESET_ATTEMPTS = 5
+MAX_RESET_LINK_RESENDS = 3
+RECOVERY_RESEND_COOLDOWN = timedelta(seconds=60)
 
 GENERIC_REQUEST_MESSAGE = "If an active account uses that email, a verification code has been sent."
 
@@ -65,6 +84,11 @@ class FinishResetSerializer(serializers.Serializer):
         if len(attrs["new_password"]) < 10:
             raise serializers.ValidationError({"new_password": "Use at least 10 characters."})
         return attrs
+
+
+class ResendResetLinkSerializer(serializers.Serializer):
+    challenge_id = serializers.UUIDField()
+    identity_token = serializers.CharField(max_length=128)
 
 
 def _client_ip(request):
@@ -130,6 +154,22 @@ def request_recovery_code(request):
     now = timezone.now()
     one_hour_ago = now - timedelta(hours=1)
 
+    # Apply the resend cooldown to all addresses, including unknown ones, so
+    # the response does not reveal whether an account exists.
+    latest_challenge_at = PasswordResetChallenge.objects.filter(
+        email=email,
+        created_at__gte=now - RECOVERY_RESEND_COOLDOWN,
+    ).order_by("-created_at").values_list("created_at", flat=True).first()
+    if latest_challenge_at:
+        wait_remaining = RECOVERY_RESEND_COOLDOWN - (now - latest_challenge_at)
+        if wait_remaining.total_seconds() > 0:
+            response = Response(
+                {"detail": "Please wait before requesting another code."},
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
+            )
+            response["Retry-After"] = str(max(1, int(wait_remaining.total_seconds())))
+            return response
+
     # Uniform response for unknown emails; limits also apply to unknown addresses.
     if PasswordResetChallenge.objects.filter(request_ip=ip, created_at__gte=one_hour_ago).count() >= 10:
         return Response({"detail": "Please wait before requesting another code."}, status=status.HTTP_429_TOO_MANY_REQUESTS)
@@ -139,6 +179,8 @@ def request_recovery_code(request):
     PasswordResetChallenge.objects.filter(expires_at__lt=now - timedelta(days=1)).delete()
     matches = list(User.objects.filter(email__iexact=email, is_active=True).only("id", "email")[:2])
     user = matches[0] if len(matches) == 1 and matches[0].email else None
+    # A newly issued code supersedes previous codes and reset links for this email.
+    PasswordResetChallenge.objects.filter(email=email, consumed_at__isnull=True).update(consumed_at=now)
     code = f"{secrets.randbelow(1_000_000):06d}"
     challenge = PasswordResetChallenge.objects.create(
         user=user,
@@ -233,20 +275,93 @@ def verify_recovery_profile(request):
             return Response({"detail": "The provided details could not be verified."}, status=status.HTTP_400_BAD_REQUEST)
 
         reset_token = secrets.token_urlsafe(32)
+        sent_at = timezone.now()
         challenge.reset_token_hash = make_password(reset_token)
-        challenge.profile_verified_at = timezone.now()
-        challenge.expires_at = timezone.now() + RESET_LINK_TTL
-        challenge.save(update_fields=["reset_token_hash", "profile_verified_at", "expires_at"])
+        challenge.profile_verified_at = sent_at
+        challenge.expires_at = sent_at + RESET_LINK_TTL
+        challenge.reset_link_sent_at = sent_at
+        challenge.reset_link_resends = 0
+        challenge.save(update_fields=[
+            "reset_token_hash",
+            "profile_verified_at",
+            "expires_at",
+            "reset_link_sent_at",
+            "reset_link_resends",
+        ])
         try:
             _send_reset_link(challenge, reset_token)
         except Exception:
             challenge.reset_token_hash = ""
             challenge.profile_verified_at = None
-            challenge.save(update_fields=["reset_token_hash", "profile_verified_at"])
+            challenge.reset_link_sent_at = None
+            challenge.reset_link_resends = 0
+            challenge.save(update_fields=[
+                "reset_token_hash",
+                "profile_verified_at",
+                "reset_link_sent_at",
+                "reset_link_resends",
+            ])
             logger.exception("Unable to deliver a password reset link")
             return Response({"detail": "We could not send the reset link. Please try again later."}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
 
     return Response({"detail": "A one-time reset link has been sent to your profile email."}, status=status.HTTP_202_ACCEPTED)
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def resend_password_reset_link(request):
+    serializer = ResendResetLinkSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    data = serializer.validated_data
+
+    with transaction.atomic():
+        challenge = PasswordResetChallenge.objects.select_for_update().select_related("user").filter(
+            pk=data["challenge_id"],
+        ).first()
+        if (
+            not _valid_challenge(challenge)
+            or not challenge.code_verified_at
+            or not challenge.profile_verified_at
+            or not challenge.identity_token_hash
+            or not challenge.reset_token_hash
+            or not challenge.reset_link_sent_at
+            or not check_password(data["identity_token"], challenge.identity_token_hash)
+        ):
+            return Response({"detail": "This reset request is invalid or expired. Start recovery again."}, status=status.HTTP_400_BAD_REQUEST)
+
+        now = timezone.now()
+        if challenge.reset_link_resends >= MAX_RESET_LINK_RESENDS:
+            return Response({"detail": "The resend limit has been reached. Start recovery again."}, status=status.HTTP_429_TOO_MANY_REQUESTS)
+        wait_remaining = RECOVERY_RESEND_COOLDOWN - (now - challenge.reset_link_sent_at)
+        if wait_remaining.total_seconds() > 0:
+            response = Response(
+                {"detail": "Please wait before resending the reset link."},
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
+            )
+            response["Retry-After"] = str(max(1, int(wait_remaining.total_seconds())))
+            return response
+
+        reset_token = secrets.token_urlsafe(32)
+        try:
+            _send_reset_link(challenge, reset_token)
+        except Exception:
+            logger.exception("Unable to resend a password reset link")
+            return Response({"detail": "We could not send the reset link. Please try again later."}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+
+        challenge.reset_token_hash = make_password(reset_token)
+        challenge.reset_attempts = 0
+        challenge.reset_link_sent_at = now
+        challenge.reset_link_resends += 1
+        challenge.expires_at = now + RESET_LINK_TTL
+        challenge.save(update_fields=[
+            "reset_token_hash",
+            "reset_attempts",
+            "reset_link_sent_at",
+            "reset_link_resends",
+            "expires_at",
+        ])
+
+    return Response({"detail": "A new reset link has been sent to your verified email."}, status=status.HTTP_202_ACCEPTED)
 
 
 @api_view(["POST"])
@@ -256,10 +371,19 @@ def finish_password_reset(request):
     serializer.is_valid(raise_exception=True)
     data = serializer.validated_data
 
+    target_user_id = PasswordResetChallenge.objects.filter(pk=data["challenge_id"]).values_list("user_id", flat=True).first()
+    if not target_user_id:
+        return Response({"detail": "This reset link is invalid or expired. Start recovery again."}, status=status.HTTP_400_BAD_REQUEST)
+
     with transaction.atomic():
+        # Lock the account before its challenge so HR resets and emailed resets
+        # cannot race or produce duplicate audit sequence numbers.
+        user = User.objects.select_for_update().filter(pk=target_user_id).first()
         challenge = PasswordResetChallenge.objects.select_for_update().select_related("user").filter(pk=data["challenge_id"]).first()
         if (
-            not _valid_challenge(challenge)
+            not user
+            or not _valid_challenge(challenge)
+            or challenge.user_id != user.pk
             or not challenge.profile_verified_at
             or not challenge.reset_token_hash
             or challenge.reset_attempts >= MAX_RESET_ATTEMPTS
@@ -272,7 +396,6 @@ def finish_password_reset(request):
             challenge.save(update_fields=["reset_attempts", "consumed_at"])
             return Response({"detail": "This reset link is invalid or expired. Start recovery again."}, status=status.HTTP_400_BAD_REQUEST)
 
-        user = challenge.user
         password_validators = [
             UserAttributeSimilarityValidator(),
             MinimumLengthValidator(min_length=10),
@@ -292,5 +415,18 @@ def finish_password_reset(request):
         challenge.reset_token_hash = ""
         challenge.save(update_fields=["consumed_at", "identity_token_hash", "reset_token_hash"])
         PasswordResetChallenge.objects.filter(user=user, consumed_at__isnull=True).exclude(pk=challenge.pk).update(consumed_at=now)
+        PasswordResetRequest.objects.filter(
+            user=user,
+            status=PasswordResetRequest.Status.PENDING,
+        ).update(
+            status=PasswordResetRequest.Status.COMPLETED,
+            resolved_at=now,
+            resolved_by=user,
+        )
+        write_password_reset_audit(
+            actor=user,
+            target=user,
+            action=AuditLog.Action.PASSWORD_RESET_SELF_SERVICE,
+        )
 
     return Response({"detail": "Your password has been reset. Sign in with your new password."})

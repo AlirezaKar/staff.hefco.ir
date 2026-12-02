@@ -79,6 +79,8 @@ class PasswordResetChallenge(models.Model):
     profile_attempts = models.PositiveSmallIntegerField(default=0)
     reset_attempts = models.PositiveSmallIntegerField(default=0)
     profile_verified_at = models.DateTimeField(null=True, blank=True)
+    reset_link_sent_at = models.DateTimeField(null=True, blank=True)
+    reset_link_resends = models.PositiveSmallIntegerField(default=0)
     consumed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
@@ -121,3 +123,99 @@ class PasskeyChallenge(models.Model):
 
     class Meta:
         indexes = [models.Index(fields=["purpose", "expires_at"])]
+
+
+class PasswordResetRequest(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        COMPLETED = "completed", "Completed"
+
+    user = models.ForeignKey(
+        User,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="hr_password_reset_requests",
+    )
+    target_username = models.CharField(max_length=150)
+    target_full_name = models.CharField(max_length=300, blank=True)
+    target_email = models.EmailField(blank=True)
+    request_ip = models.GenericIPAddressField(null=True, blank=True)
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.PENDING)
+    created_at = models.DateTimeField(auto_now_add=True)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+    resolved_by = models.ForeignKey(
+        User,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="resolved_password_reset_requests",
+    )
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["status", "created_at"]),
+            models.Index(fields=["user", "created_at"]),
+            models.Index(fields=["request_ip", "created_at"]),
+        ]
+
+    def __str__(self):
+        return f"Password reset request for {self.target_username} ({self.status})"
+
+
+class AuditLog(models.Model):
+    class Action(models.TextChoices):
+        PASSWORD_RESET_SELF_SERVICE = "password_reset_self_service", "Password reset (self-service)"
+        PASSWORD_RESET_HR = "password_reset_hr", "Password reset (HR)"
+
+    action = models.CharField(max_length=40, choices=Action.choices)
+    actor = models.ForeignKey(
+        User,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="audit_actions",
+    )
+    actor_username = models.CharField(max_length=150, blank=True)
+    actor_full_name = models.CharField(max_length=300, blank=True)
+    target_user = models.ForeignKey(
+        User,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="password_reset_audit_entries",
+    )
+    target_username = models.CharField(max_length=150)
+    target_full_name = models.CharField(max_length=300, blank=True)
+    target_email = models.EmailField(blank=True)
+    reset_number = models.PositiveIntegerField()
+    password_reset_request = models.ForeignKey(
+        PasswordResetRequest,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="audit_logs",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        indexes = [models.Index(fields=["target_user", "created_at"])]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["target_user", "reset_number"],
+                name="uniq_password_reset_target_number",
+            ),
+        ]
+
+    def save(self, *args, **kwargs):
+        if self.pk and type(self).objects.filter(pk=self.pk).exists():
+            raise ValueError("Password reset audit entries are append-only")
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValueError("Password reset audit entries cannot be deleted")
+
+    def __str__(self):
+        return f"{self.action}: {self.target_username} reset #{self.reset_number}"

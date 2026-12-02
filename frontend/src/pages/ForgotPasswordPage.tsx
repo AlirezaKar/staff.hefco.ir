@@ -1,14 +1,16 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AuthFlowLayout } from '../components/AuthFlowLayout'
 import { useI18n } from '../lib/i18n'
-import { requestRecoveryCode, verifyRecoveryCode, verifyRecoveryProfile, type RecoveryTeam } from '../features/auth/api/authFlowApi'
+import { requestHrPasswordReset, requestRecoveryCode, resendPasswordResetLink, verifyRecoveryCode, verifyRecoveryProfile, type RecoveryTeam } from '../features/auth/api/authFlowApi'
 
 type Stage = 'methods' | 'hr' | 'email' | 'code' | 'profile' | 'link-sent'
 
 export default function ForgotPasswordPage() {
   const { t } = useI18n()
   const [stage, setStage] = useState<Stage>('methods')
+  const [hrIdentifier, setHrIdentifier] = useState('')
+  const [hrRequestSent, setHrRequestSent] = useState(false)
   const [email, setEmail] = useState('')
   const [challengeId, setChallengeId] = useState('')
   const [code, setCode] = useState('')
@@ -18,7 +20,24 @@ export default function ForgotPasswordPage() {
   const [teamId, setTeamId] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [resendSeconds, setResendSeconds] = useState(0)
+  const [resendDeadline, setResendDeadline] = useState<number | null>(null)
   const codeInputs = useRef<Array<HTMLInputElement | null>>([])
+
+  useEffect(() => {
+    if ((stage !== 'code' && stage !== 'link-sent') || resendDeadline === null) return
+    const timer = window.setInterval(() => {
+      const seconds = Math.max(0, Math.ceil((resendDeadline - Date.now()) / 1000))
+      setResendSeconds(seconds)
+      if (seconds === 0) window.clearInterval(timer)
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [stage, resendDeadline])
+
+  const startResendCountdown = () => {
+    setResendDeadline(Date.now() + 60_000)
+    setResendSeconds(60)
+  }
 
   const startCodeFlow = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -28,7 +47,61 @@ export default function ForgotPasswordPage() {
       const result = await requestRecoveryCode(email.trim())
       setChallengeId(result.challenge_id)
       setCode('')
+      startResendCountdown()
       setStage('code')
+    } catch {
+      setError(t('recovery_request_failed'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const resendRecoveryCode = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      const result = await requestRecoveryCode(email.trim())
+      setChallengeId(result.challenge_id)
+      setCode('')
+      startResendCountdown()
+      codeInputs.current[0]?.focus()
+    } catch {
+      setError(t('recovery_request_failed'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const resendResetLink = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      await resendPasswordResetLink(challengeId, identityToken)
+      startResendCountdown()
+    } catch {
+      setError(t('recovery_request_failed'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const resendControl = (onResend: () => Promise<void>) => resendSeconds > 0 ? (
+    <p className="auth-flow-hint" role="status">
+      {t('recovery_resend_countdown').replace('{seconds}', String(resendSeconds))}
+    </p>
+  ) : (
+    <button className="auth-flow-text-button" type="button" disabled={busy} onClick={() => void onResend()}>
+      {t('recovery_resend_email')}
+    </button>
+  )
+
+  const startHrRequest = async (event: React.FormEvent) => {
+    event.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      await requestHrPasswordReset(hrIdentifier.trim())
+      setHrRequestSent(true)
     } catch {
       setError(t('recovery_request_failed'))
     } finally {
@@ -46,6 +119,8 @@ export default function ForgotPasswordPage() {
       setIdentityToken(result.identity_token)
       setTeams(result.teams)
       setTeamId(result.teams.length ? '' : 'none')
+      setResendDeadline(null)
+      setResendSeconds(0)
       setStage('profile')
     } catch {
       setError(t('recovery_code_invalid'))
@@ -68,6 +143,7 @@ export default function ForgotPasswordPage() {
         role,
         team_id: teamId && teamId !== 'none' ? Number(teamId) : null,
       })
+      startResendCountdown()
       setStage('link-sent')
     } catch {
       setError(t('recovery_profile_mismatch'))
@@ -106,11 +182,27 @@ export default function ForgotPasswordPage() {
       </div>
     )
 
-    if (stage === 'hr') return (
-      <div className="auth-flow-note">
+    if (stage === 'hr') return hrRequestSent ? (
+      <div className="auth-flow-note auth-flow-success">
         <span aria-hidden="true">♙</span>
-        <p>{t('recovery_contact_hr_message')}</p>
+        <p>{t('recovery_hr_request_sent')}</p>
       </div>
+    ) : (
+      <form className="auth-flow-form" onSubmit={startHrRequest}>
+        <p className="auth-flow-instruction">{t('recovery_contact_hr_message')}</p>
+        <label className="field">
+          <span>{t('recovery_hr_identifier')}</span>
+          <input
+            type="text"
+            autoComplete="username"
+            value={hrIdentifier}
+            onChange={(event) => setHrIdentifier(event.target.value)}
+            required
+          />
+        </label>
+        {error && <p className="auth-flow-error" role="alert">{error}</p>}
+        <button className="btn auth-flow-primary" disabled={busy}>{busy ? t('loading') : t('recovery_hr_submit')}</button>
+      </form>
     )
 
     if (stage === 'email') return (
@@ -150,6 +242,7 @@ export default function ForgotPasswordPage() {
         </div>
         {error && <p className="auth-flow-error" role="alert">{error}</p>}
         <button className="btn auth-flow-primary" disabled={busy || code.length !== 6}>{busy ? t('loading') : t('recovery_verify_code')}</button>
+        {resendControl(resendRecoveryCode)}
         <button className="auth-flow-text-button" type="button" disabled={busy} onClick={() => setStage('email')}>{t('recovery_change_email')}</button>
       </form>
     )
@@ -172,21 +265,25 @@ export default function ForgotPasswordPage() {
     )
 
     return (
-      <div className="auth-flow-note auth-flow-success">
-        <span aria-hidden="true">✉</span>
-        <p>{t('recovery_link_sent').replace('{email}', email)}</p>
-      </div>
+      <>
+        <div className="auth-flow-note auth-flow-success">
+          <span aria-hidden="true">✉</span>
+          <p>{t('recovery_link_sent').replace('{email}', email)}</p>
+        </div>
+        {error && <p className="auth-flow-error" role="alert">{error}</p>}
+        {resendControl(resendResetLink)}
+      </>
     )
   }
 
   const title = stage === 'hr' ? t('recovery_contact_hr') : stage === 'code' ? t('recovery_verify_code') : stage === 'profile' ? t('recovery_verify_identity') : stage === 'link-sent' ? t('recovery_check_email') : t('forgot_password')
-  const subtitle = stage === 'link-sent' ? t('recovery_link_sent_sub') : t('recovery_page_sub')
+  const subtitle = stage === 'link-sent' ? t('recovery_link_sent_sub') : stage === 'hr' ? t('recovery_contact_hr_sub') : t('recovery_page_sub')
 
   return (
     <AuthFlowLayout title={title} subtitle={subtitle}>
       {content()}
       <div className="auth-flow-bottom-links">
-        {(stage === 'email' || stage === 'code' || stage === 'profile' || stage === 'link-sent' || stage === 'hr') && <button className="auth-flow-text-button" type="button" onClick={() => { setStage('methods'); setError('') }}>{t('back')}</button>}
+        {(stage === 'email' || stage === 'code' || stage === 'profile' || stage === 'link-sent' || stage === 'hr') && <button className="auth-flow-text-button" type="button" onClick={() => { setStage('methods'); setError(''); setHrRequestSent(false); setResendDeadline(null); setResendSeconds(0) }}>{t('back')}</button>}
         <Link to="/login">{t('back_to_login')}</Link>
       </div>
     </AuthFlowLayout>

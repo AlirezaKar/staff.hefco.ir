@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
-from .models import User, SocialLink, CompanyInfo
+from .models import AuditLog, PasswordResetRequest, User, SocialLink, CompanyInfo
 
 
 class SocialLinkInline(admin.TabularInline):
@@ -26,3 +26,37 @@ class CompanyInfoAdmin(admin.ModelAdmin):
 
     def has_add_permission(self, request):
         return not CompanyInfo.objects.exists()
+
+
+@admin.register(PasswordResetRequest)
+class PasswordResetRequestAdmin(admin.ModelAdmin):
+    list_display = ("target_username", "status", "created_at", "resolved_at", "resolved_by")
+    list_filter = ("status", "created_at")
+    search_fields = ("target_username", "target_full_name", "target_email")
+    readonly_fields = tuple(field.name for field in PasswordResetRequest._meta.fields)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(AuditLog)
+class AuditLogAdmin(admin.ModelAdmin):
+    list_display = ("action", "target_username", "reset_number", "actor_username", "created_at")
+    list_filter = ("action", "created_at")
+    search_fields = ("target_username", "target_full_name", "target_email", "actor_username", "actor_full_name")
+    readonly_fields = tuple(field.name for field in AuditLog._meta.fields)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

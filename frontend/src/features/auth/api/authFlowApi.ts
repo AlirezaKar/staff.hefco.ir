@@ -27,8 +27,14 @@ export const startOAuthSignIn = (provider: string) =>
 export const requestRecoveryCode = (email: string) =>
   api.post<{ challenge_id: string; detail: string }>('/auth/password-reset/request/', { email })
 
+export const requestHrPasswordReset = (identifier: string) =>
+  api.post<{ detail: string }>('/auth/password-reset/hr-request/', { identifier })
+
 export const verifyRecoveryCode = (challenge_id: string, code: string) =>
   api.post<{ identity_token: string; teams: RecoveryTeam[] }>('/auth/password-reset/verify-code/', { challenge_id, code })
+
+export const resendPasswordResetLink = (challenge_id: string, identity_token: string) =>
+  api.post<{ detail: string }>('/auth/password-reset/resend-link/', { challenge_id, identity_token })
 
 export const verifyRecoveryProfile = (payload: {
   challenge_id: string

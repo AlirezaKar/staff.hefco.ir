@@ -4,7 +4,7 @@ ARG VITE_API_BASE=/api
 ARG VITE_JITSI_DOMAIN=meet.localhost
 ENV VITE_API_BASE=$VITE_API_BASE VITE_JITSI_DOMAIN=$VITE_JITSI_DOMAIN
 COPY package*.json ./
-RUN npm ci || npm install
+RUN npm ci
 COPY . .
 RUN npm run build
 
