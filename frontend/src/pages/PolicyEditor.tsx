@@ -75,6 +75,8 @@ export default function PolicyEditor({ value, onChange }: { value: string; onCha
           'advlist anchor autolink charmap code directionality fullscreen help image insertdatetime link lists preview searchreplace table visualblocks wordcount',
         toolbar:
           'undo redo | blocks fontfamily fontsize | bold italic underline strikethrough | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | link image table | removeformat code preview fullscreen help',
+        // The project selected TinyMCE's GPL v2-or-later licensing option.
+        license_key: 'gpl',
         promotion: false,
         branding: false,
         skin: false,
