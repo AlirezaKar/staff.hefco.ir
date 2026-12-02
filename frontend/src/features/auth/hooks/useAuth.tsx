@@ -6,6 +6,7 @@ interface AuthCtx {
   user: User | null
   loading: boolean
   login: (u: string, p: string) => Promise<User>
+  completeLogin: (access: string, user: User) => void
   logout: () => Promise<void>
   refreshUser: () => Promise<void>
 }
@@ -49,6 +50,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return u
   }, [])
 
+  const completeLogin = useCallback((access: string, authenticatedUser: User) => {
+    setAccessToken(access)
+    setUser(authenticatedUser)
+  }, [])
+
   const logout = useCallback(async () => {
     await apiLogout()
     setUser(null)
@@ -60,7 +66,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(me)
   }, [])
 
-  const value = useMemo(() => ({ user, loading, login, logout, refreshUser }), [user, loading, login, logout, refreshUser])
+  const value = useMemo(() => ({ user, loading, login, completeLogin, logout, refreshUser }), [user, loading, login, completeLogin, logout, refreshUser])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 

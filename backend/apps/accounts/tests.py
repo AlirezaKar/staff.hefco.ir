@@ -290,3 +290,168 @@ class ContactDirectoryTests(TestCase):
         person = next(row for row in rows if row["id"] == self.member.id)
         self.assertEqual(person["social_links"][0]["id"], link.id)
         self.assertEqual(person["social_links"][0]["url"], "https://github.com/orbito")
+
+
+class PasswordRecoveryTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            "recovery-user",
+            password="old-password-123",
+            email="person@example.com",
+            position="member",
+        )
+        self.team = Team.objects.create(name="Recovery team", created_by=self.user)
+        Membership.objects.create(user=self.user, team=self.team, role="member")
+        self.client = APIClient()
+
+    def test_email_code_profile_check_reset_link_and_one_time_password_change(self):
+        import re
+        from urllib.parse import parse_qs, urlsplit
+        from django.core import mail
+        from django.test import override_settings
+
+        with override_settings(
+            EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+            DEFAULT_FROM_EMAIL="Orbito <no-reply@example.com>",
+            FRONTEND_BASE_URL="https://staff.example.com",
+        ):
+            started = self.client.post("/api/auth/password-reset/request/", {"email": self.user.email}, format="json")
+            self.assertEqual(started.status_code, 202, started.data)
+            self.assertEqual(len(mail.outbox), 1)
+            code = re.search(r"code is (\d{6})", mail.outbox[0].body).group(1)
+
+            verified = self.client.post(
+                "/api/auth/password-reset/verify-code/",
+                {"challenge_id": started.data["challenge_id"], "code": code},
+                format="json",
+            )
+            self.assertEqual(verified.status_code, 200, verified.data)
+            self.assertEqual(verified.data["teams"], [{"id": self.team.id, "name": self.team.name}])
+            replay_code = self.client.post(
+                "/api/auth/password-reset/verify-code/",
+                {"challenge_id": started.data["challenge_id"], "code": code},
+                format="json",
+            )
+            self.assertEqual(replay_code.status_code, 400)
+
+            profile = self.client.post(
+                "/api/auth/password-reset/verify-profile/",
+                {
+                    "challenge_id": started.data["challenge_id"],
+                    "identity_token": verified.data["identity_token"],
+                    "email": self.user.email,
+                    "role": "member",
+                    "team_id": self.team.id,
+                },
+                format="json",
+            )
+            self.assertEqual(profile.status_code, 202, profile.data)
+            self.assertEqual(len(mail.outbox), 2)
+            reset_url = re.search(r"https://staff\.example\.com/reset-password\?[^\s]+", mail.outbox[1].body).group(0)
+            query = parse_qs(urlsplit(reset_url).query)
+
+            finish = self.client.post(
+                "/api/auth/password-reset/finish/",
+                {
+                    "challenge_id": query["challenge"][0],
+                    "token": query["token"][0],
+                    "new_password": "Better-2026-Secret!",
+                    "confirm_password": "Better-2026-Secret!",
+                },
+                format="json",
+            )
+            self.assertEqual(finish.status_code, 200, finish.data)
+            self.user.refresh_from_db()
+            self.assertTrue(self.user.check_password("Better-2026-Secret!"))
+            replay = self.client.post(
+                "/api/auth/password-reset/finish/",
+                {
+                    "challenge_id": query["challenge"][0],
+                    "token": query["token"][0],
+                    "new_password": "Another-2026-Secret!",
+                    "confirm_password": "Another-2026-Secret!",
+                },
+                format="json",
+            )
+            self.assertEqual(replay.status_code, 400)
+
+    def test_unknown_email_gets_same_success_shape_but_no_email(self):
+        from django.core import mail
+        from django.test import override_settings
+
+        with override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend"):
+            existing = self.client.post("/api/auth/password-reset/request/", {"email": self.user.email}, format="json")
+            unknown = self.client.post("/api/auth/password-reset/request/", {"email": "missing@example.com"}, format="json")
+        self.assertEqual(existing.status_code, 202)
+        self.assertEqual(unknown.status_code, 202)
+        self.assertEqual(existing.data["detail"], unknown.data["detail"])
+        self.assertEqual(len(mail.outbox), 1)
+
+
+class AdditionalSignInTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("signin-user", password="signin-test-secret-2026", email="signin@example.com")
+        self.client = APIClient()
+
+    def test_oauth_signin_requires_provider_configuration_and_builds_callback_url(self):
+        from urllib.parse import parse_qs, urlsplit
+        from django.test import override_settings
+
+        missing = self.client.post("/api/auth/oauth/github/start/", {}, format="json")
+        self.assertEqual(missing.status_code, 503)
+        with override_settings(
+            OAUTH_CLIENTS={"github": {"client_id": "client-id", "client_secret": "client-secret"}},
+            OAUTH_CALLBACK_BASE_URL="https://staff.example.com",
+        ):
+            response = self.client.post("/api/auth/oauth/github/start/", {}, format="json")
+        self.assertEqual(response.status_code, 200, response.data)
+        parsed = urlsplit(response.data["authorize_url"])
+        params = parse_qs(parsed.query)
+        self.assertEqual(parsed.hostname, "github.com")
+        self.assertEqual(params["redirect_uri"][0], "https://staff.example.com/api/auth/oauth/github/callback/")
+        self.assertTrue(params["state"][0])
+        self.assertIn("orbito_oauth_state_github", response.cookies)
+
+    def test_oauth_callback_is_bound_to_browser_and_issues_session_cookie(self):
+        from urllib.parse import parse_qs, urlsplit
+        from unittest.mock import patch
+        from django.test import override_settings
+
+        settings = {
+            "OAUTH_CLIENTS": {"github": {"client_id": "client-id", "client_secret": "client-secret"}},
+            "OAUTH_CALLBACK_BASE_URL": "https://staff.example.com",
+            "FRONTEND_BASE_URL": "https://staff.example.com",
+        }
+        with override_settings(**settings):
+            started = self.client.post("/api/auth/oauth/github/start/", {}, format="json")
+            query = parse_qs(urlsplit(started.data["authorize_url"]).query)
+            with patch("apps.accounts.oauth._exchange_code", return_value=(self.user.email, True)):
+                callback = self.client.get(
+                    "/api/auth/oauth/github/callback/",
+                    {"code": "one-time-code", "state": query["state"][0]},
+                )
+            self.assertEqual(callback.status_code, 302)
+            self.assertIn("oauth=success", callback["Location"])
+            self.assertIn("refresh_token", callback.cookies)
+            self.assertIn("orbito_oauth_state_github", callback.cookies)
+
+            other_browser = APIClient()
+            with patch("apps.accounts.oauth._exchange_code") as exchange:
+                rejected = other_browser.get(
+                    "/api/auth/oauth/github/callback/",
+                    {"code": "one-time-code", "state": query["state"][0]},
+                )
+            exchange.assert_not_called()
+            self.assertIn("oauth_error=failed", rejected["Location"])
+
+    def test_passkey_options_return_a_discoverable_login_challenge(self):
+        self.client.force_authenticate(self.user)
+        registration = self.client.post("/api/auth/passkeys/registration/options/", {}, format="json")
+        self.assertEqual(registration.status_code, 200, registration.data)
+        self.assertIn("challenge", registration.data["public_key"])
+        self.assertEqual(registration.data["public_key"]["rp"]["id"], "localhost")
+
+        self.client.force_authenticate(user=None)
+        authentication = self.client.post("/api/auth/passkeys/authentication/options/", {}, format="json")
+        self.assertEqual(authentication.status_code, 200, authentication.data)
+        self.assertEqual(authentication.data["public_key"]["allowCredentials"], [])

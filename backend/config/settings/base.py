@@ -64,4 +64,27 @@ JITSI_DOMAIN=os.environ.get("JITSI_DOMAIN","meet.example.com")
 JITSI_APP_ID=os.environ.get("JITSI_APP_ID","hr-platform")
 JITSI_SECRET=os.environ.get("JITSI_SECRET","")
 JITSI_PUBLIC_URL=os.environ.get("JITSI_PUBLIC_URL","https://meet.example.com")
-EMAIL_BACKEND="django.core.mail.backends.console.EmailBackend"
+# Recovery emails use the console in local development unless SMTP is configured.
+EMAIL_BACKEND=os.environ.get("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
+EMAIL_HOST=os.environ.get("EMAIL_HOST", "")
+EMAIL_PORT=int(os.environ.get("EMAIL_PORT", "587"))
+EMAIL_USE_TLS=os.environ.get("EMAIL_USE_TLS", "True").lower() == "true"
+EMAIL_USE_SSL=os.environ.get("EMAIL_USE_SSL", "False").lower() == "true"
+EMAIL_HOST_USER=os.environ.get("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD=os.environ.get("EMAIL_HOST_PASSWORD", "")
+DEFAULT_FROM_EMAIL=os.environ.get("DEFAULT_FROM_EMAIL", "Orbito HR <no-reply@localhost>")
+
+from urllib.parse import urlsplit
+FRONTEND_BASE_URL=os.environ.get("FRONTEND_BASE_URL", "http://localhost:5173").rstrip("/")
+OAUTH_CALLBACK_BASE_URL=os.environ.get("OAUTH_CALLBACK_BASE_URL", "").rstrip("/")
+WEBAUTHN_RP_NAME=os.environ.get("WEBAUTHN_RP_NAME", "Orbito HR")
+_frontend_url=urlsplit(FRONTEND_BASE_URL)
+PASSKEY_RP_ID=os.environ.get("PASSKEY_RP_ID", _frontend_url.hostname or "localhost")
+PASSKEY_ORIGIN=os.environ.get("PASSKEY_ORIGIN", f"{_frontend_url.scheme or 'http'}://{_frontend_url.netloc or 'localhost:5173'}")
+FACEBOOK_OAUTH_VERSION=os.environ.get("FACEBOOK_OAUTH_VERSION", "v21.0")
+SECURE_COOKIES=os.environ.get("SECURE_COOKIES", "False").lower() == "true"
+
+OAUTH_CLIENTS={provider: {
+    "client_id": os.environ.get(f"OAUTH_{provider.upper()}_CLIENT_ID", ""),
+    "client_secret": os.environ.get(f"OAUTH_{provider.upper()}_CLIENT_SECRET", ""),
+} for provider in ("github", "google", "slack", "facebook", "gitlab")}

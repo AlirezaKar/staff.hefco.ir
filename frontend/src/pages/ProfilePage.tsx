@@ -5,6 +5,7 @@ import { Avatar } from '../components/Avatar'
 import { useAuth } from '../features/auth/hooks/useAuth'
 import { useI18n } from '../lib/i18n'
 import { updateUser } from '../features/auth/api/authApi'
+import { fetchPasskeys, registerPasskey, removePasskey, type PasskeySummary } from '../features/auth/api/authFlowApi'
 import { fetchMemberships, fetchTeams } from '../features/teams/api/teamsApi'
 import { useToast } from '../components/Toast'
 import type { Membership, Team } from '../lib/types'
@@ -24,6 +25,9 @@ export default function ProfilePage() {
   const [lastName, setLastName] = useState(user?.last_name ?? '')
   const [phone, setPhone] = useState(user?.phone ?? '')
   const [busy, setBusy] = useState(false)
+  const [passkeys, setPasskeys] = useState<PasskeySummary[]>([])
+  const [passkeyName, setPasskeyName] = useState('')
+  const [passkeyBusy, setPasskeyBusy] = useState(false)
   const [cropOpen, setCropOpen] = useState(false)
   const [source, setSource] = useState<string | null>(null)
   const [zoom, setZoom] = useState(1)
@@ -42,6 +46,7 @@ export default function ProfilePage() {
   useEffect(() => {
     void fetchMemberships().then((data) => setMemberships(data.filter((m) => m.user === user?.id && m.is_active))).catch(() => undefined)
     void fetchTeams().then(setTeams).catch(() => undefined)
+    void fetchPasskeys().then(setPasskeys).catch(() => undefined)
   }, [user?.id])
 
   useEffect(() => {
@@ -70,6 +75,30 @@ export default function ProfilePage() {
     } catch (e) {
       toast(e instanceof Error ? e.message : t('could_not_save_profile'))
     } finally { setBusy(false) }
+  }
+
+  const addPasskey = async () => {
+    setPasskeyBusy(true)
+    try {
+      await registerPasskey(passkeyName.trim() || t('passkey_default_name'))
+      setPasskeys(await fetchPasskeys())
+      setPasskeyName('')
+      toast(t('passkey_added'))
+    } catch {
+      toast(t('passkey_add_failed'))
+    } finally { setPasskeyBusy(false) }
+  }
+
+  const deletePasskey = async (passkey: PasskeySummary) => {
+    if (!window.confirm(t('remove_passkey_confirm'))) return
+    setPasskeyBusy(true)
+    try {
+      await removePasskey(passkey.id)
+      setPasskeys(await fetchPasskeys())
+      toast(t('passkey_removed'))
+    } catch {
+      toast(t('failed_to_save'))
+    } finally { setPasskeyBusy(false) }
   }
 
   const choosePhoto = (file?: File) => {
@@ -150,6 +179,12 @@ export default function ProfilePage() {
       </div>
       <aside className="stack">
         <article className="card"><div className="cardtop"><h2>{t('account')}</h2></div><div className="profile-account-row"><Avatar name={user?.full_name} initials={user?.initials} src={user?.profile_picture} /><span><b>{user?.full_name || user?.username}</b><small>{user?.email}</small></span></div><div className="profile-detail profile-role"><span>{t('workspace_role')}</span><b>{role(user?.position)}</b></div></article>
+        <article className="card">
+          <div className="cardtop"><h2>{t('passkeys')}</h2></div>
+          <p className="muted passkey-help">{t('passkeys_profile_help')}</p>
+          <div className="passkey-add-row"><input aria-label={t('passkey_name')} placeholder={t('passkey_name')} maxLength={80} value={passkeyName} onChange={(event) => setPasskeyName(event.target.value)} /><button className="btn" disabled={passkeyBusy} onClick={() => void addPasskey()}>{passkeyBusy ? t('loading') : t('add_passkey')}</button></div>
+          <div className="passkey-list">{passkeys.map((passkey) => <div className="passkey-row" key={passkey.id}><span className="passkey-row-icon">⌑</span><span><b>{passkey.name}</b><small>{t('passkey_added_on')} {fmtDate(passkey.created_at, lang)}</small></span><button className="btn ghost" disabled={passkeyBusy} onClick={() => void deletePasskey(passkey)}>{t('remove')}</button></div>)}{!passkeys.length && <p className="muted profile-empty">{t('no_passkeys')}</p>}</div>
+        </article>
         <article className="card"><div className="cardtop"><h2>{t('profile_photo')}</h2></div><div className="profile-photo-help"><p>{t('upload_photo_help')}</p><button className="btn ghost" onClick={() => fileRef.current?.click()}>{t('choose_image')}</button><small>{t('file_size_help')}</small></div></article>
         <article className="card"><div className="setting"><span><b>{t('language')}</b><small className="muted">{t('language_help')}</small></span><select className="filter" aria-label={t('language')} value={lang} onChange={(e) => setLang(e.target.value as import('../lib/i18n').Lang)}><option value="en">EN · English</option><option value="fa">FA · فارسی</option><option value="fr">FR · Français</option><option value="ar">AR · العربية</option><option value="zh">中文 · 简体中文</option><option value="de">DE · Deutsch</option><option value="ja">日本語 · 日本語</option></select></div></article>
         <article className="card"><div className="setting"><span><b>{t('logout')}</b><small className="muted">{t('end_session_help')}</small></span><button className="btn danger" onClick={() => void logout()}>{t('logout')}</button></div></article>

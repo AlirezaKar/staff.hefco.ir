@@ -1,4 +1,5 @@
 
+from django.conf import settings
 from rest_framework import viewsets, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -12,7 +13,7 @@ from apps.teams.permissions import has_permission
 from apps.teams.models import Membership
 
 def _set_refresh_cookie(response, refresh):
-    response.set_cookie("refresh_token", str(refresh), httponly=True, samesite="Lax", secure=False, max_age=7*24*3600, path="/api/auth/")
+    response.set_cookie("refresh_token", str(refresh), httponly=True, samesite="Lax", secure=settings.SECURE_COOKIES, max_age=7*24*3600, path="/api/auth/")
     return response
 
 @api_view(["POST"])
