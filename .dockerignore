@@ -1,0 +1,21 @@
+# Keep local source-control, secrets, environments, and generated artifacts out of build contexts.
+.git
+.gitignore
+**/.env*
+**/__pycache__/
+**/*.py[cod]
+**/.venv/
+**/venv/
+**/node_modules/
+**/.pytest_cache/
+**/.mypy_cache/
+**/.ruff_cache/
+**/.coverage*
+**/coverage/
+**/*.sqlite3*
+**/media/
+**/staticfiles/
+**/dist/
+**/build/
+**/.vite/
+**/*.tsbuildinfo

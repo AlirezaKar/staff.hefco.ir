@@ -1,0 +1,48 @@
+/* Shared responsive refinements for desktop-width tablets and phones. */
+@media (min-width: 621px) and (max-width: 1000px) {
+  .content { padding: 20px 22px 44px; }
+  .top { flex-wrap: wrap; }
+  .top-right { min-width: 0; }
+  .profile-layout { grid-template-columns: minmax(0, 1fr); }
+  .table { overflow-x: auto; }
+  .table .tr { min-width: 620px; }
+  .chat { grid-template-columns: 180px minmax(0, 1fr); }
+}
+
+@media (max-width: 620px) {
+  .top { align-items: flex-start; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .crumb { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .top-right { width: 100%; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+  .top-right form { flex: 1 1 100%; min-width: 0; }
+  .top-right .search { width: 100%; min-width: 0; }
+  .top-right .search:focus { width: 100%; }
+  .top-right .lang { max-width: min(190px, 48vw); }
+  .notif-panel { width: min(340px, calc(100vw - 24px)); inset-inline-end: -4px; }
+  .profile-layout { grid-template-columns: minmax(0, 1fr); }
+  .profile-detail, .profile-edit-form .field { grid-template-columns: minmax(92px, .75fr) minmax(0, 1fr); }
+  .profile-hero-actions .btn { flex: 1; justify-content: center; }
+  .profile-account-row, .profile-team-row { min-width: 0; }
+  .profile-team-row small { overflow-wrap: anywhere; }
+  .table { overflow-x: auto; }
+  .table .tr { min-width: 540px; }
+  .toolbar { flex-wrap: wrap; }
+  .toolbar > * { max-width: 100%; }
+  .head { gap: 10px; align-items: flex-start; flex-wrap: wrap; }
+  .head > :last-child { margin-inline-start: auto; }
+  .notif-panel header { gap: 8px; }
+  .notif-panel .link { white-space: nowrap; }
+  .cardtop { gap: 8px; flex-wrap: wrap; }
+  .cardtop > :last-child { max-width: 100%; }
+  .setting { padding-inline: 14px; }
+}
+
+@media (max-width: 380px) {
+  .content { padding-inline: 9px; }
+  .side { padding-inline: 8px; }
+  .nav a { padding-inline: 8px; }
+  .profile-hero { padding: 14px; gap: 12px; }
+  .profile-photo-button .av { width: 62px; height: 62px; }
+  .profile-hero h1 { font-size: 18px; overflow-wrap: anywhere; }
+  .profile-edit-form .field, .profile-detail { grid-template-columns: 1fr; gap: 5px; }
+  .grid4 { grid-template-columns: 1fr 1fr; }
+}

@@ -1,0 +1,8 @@
+# Dependencies and local build/config files are not copied into the image.
+.env*
+node_modules/
+dist/
+.vite/
+coverage/
+*.tsbuildinfo
+npm-debug.log*
