@@ -15,6 +15,40 @@ declare global {
 }
 
 const JITSI_DOMAIN = (import.meta.env.VITE_JITSI_DOMAIN as string) || 'meet.jit.si'
+let jitsiApiLoadPromise: Promise<void> | null = null
+
+function loadJitsiApi() {
+  if (window.JitsiMeetExternalAPI) return Promise.resolve()
+  if (jitsiApiLoadPromise) return jitsiApiLoadPromise
+
+  jitsiApiLoadPromise = new Promise<void>((resolve, reject) => {
+    let script = document.getElementById('jitsi-external-api') as HTMLScriptElement | null
+    const alreadyAdded = !!script
+    if (!script) {
+      script = document.createElement('script')
+      script.id = 'jitsi-external-api'
+      script.src = `https://${JITSI_DOMAIN}/external_api.js`
+      script.async = true
+    }
+
+    const onLoad = () => {
+      if (window.JitsiMeetExternalAPI) resolve()
+      else reject(new Error('Jitsi API did not initialize'))
+    }
+    const onError = () => reject(new Error('Jitsi API could not be loaded'))
+    script.addEventListener('load', onLoad, { once: true })
+    script.addEventListener('error', onError, { once: true })
+    if (!alreadyAdded) document.body.appendChild(script)
+    // The script can finish loading between the first check and listener registration.
+    if (window.JitsiMeetExternalAPI) resolve()
+  }).catch((error: unknown) => {
+    jitsiApiLoadPromise = null
+    document.getElementById('jitsi-external-api')?.remove()
+    throw error
+  })
+
+  return jitsiApiLoadPromise
+}
 
 export default function MeetingRoomPage() {
   const { meetingId } = useParams()
@@ -22,56 +56,56 @@ export default function MeetingRoomPage() {
   const toast = useToast()
   const { t } = useI18n()
   const { user } = useAuth()
+  const tRef = useRef(t)
+  tRef.current = t
   const [info, setInfo] = useState<{ room: string; url: string; token: string; title: string } | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const apiRef = useRef<JitsiApi | null>(null)
 
   useEffect(() => {
     if (!meetingId) return
+    let active = true
+    setInfo(null)
     void joinMeeting(Number(meetingId))
-      .then(setInfo)
-      .catch((e) => toast(e instanceof Error ? e.message : t('could_not_join')))
+      .then((meeting) => { if (active) setInfo(meeting) })
+      .catch((error) => { if (active) toast(error instanceof Error ? error.message : tRef.current('could_not_join')) })
+    return () => { active = false }
   }, [meetingId, toast])
 
-  // Load the external Jitsi Meet API script and embed the room.
+  // Load the external Jitsi Meet API once and keep exactly one embed in this room.
   useEffect(() => {
     if (!info) return
-    const start = () => {
-      if (!window.JitsiMeetExternalAPI || !containerRef.current) return
-      apiRef.current = new window.JitsiMeetExternalAPI(JITSI_DOMAIN, {
-        roomName: info.room,
-        parentNode: containerRef.current,
-        jwt: info.token.startsWith('demo-token') ? undefined : info.token,
-        width: '100%',
-        height: '100%',
-        userInfo: { displayName: user?.full_name || user?.username || '' },
-        configOverwrite: { prejoinPageEnabled: false, startWithAudioMuted: true },
-        interfaceConfigOverwrite: { SHOW_JITSI_WATERMARK: false },
+    let cancelled = false
+    void loadJitsiApi()
+      .then(() => {
+        if (cancelled || apiRef.current || !containerRef.current || !window.JitsiMeetExternalAPI) return
+        const container = containerRef.current
+        container.replaceChildren()
+        const api = new window.JitsiMeetExternalAPI(JITSI_DOMAIN, {
+          roomName: info.room,
+          parentNode: container,
+          jwt: info.token.startsWith('demo-token') ? undefined : info.token,
+          width: '100%',
+          height: '100%',
+          userInfo: { displayName: user?.full_name || user?.username || '' },
+          configOverwrite: { prejoinPageEnabled: false, startWithAudioMuted: true },
+          interfaceConfigOverwrite: { SHOW_JITSI_WATERMARK: false },
+        })
+        if (cancelled) api.dispose()
+        else apiRef.current = api
       })
-    }
-    if (window.JitsiMeetExternalAPI) {
-      start()
-    } else {
-      const existing = document.getElementById('jitsi-external-api') as HTMLScriptElement | null
-      if (existing) {
-        existing.addEventListener('load', start)
-      } else {
-        const script = document.createElement('script')
-        script.id = 'jitsi-external-api'
-        script.src = `https://${JITSI_DOMAIN}/external_api.js`
-        script.async = true
-        script.onload = start
-        script.onerror = () => toast(t('jitsi_load_error'))
-        document.body.appendChild(script)
-      }
-    }
+      .catch(() => { if (!cancelled) toast(tRef.current('jitsi_load_error')) })
+
     return () => {
+      cancelled = true
+      const api = apiRef.current
+      apiRef.current = null
       try {
-        apiRef.current?.dispose()
+        api?.dispose()
       } catch {
         /* ignore */
       }
-      apiRef.current = null
+      containerRef.current?.replaceChildren()
     }
   }, [info, toast, user?.full_name, user?.username])
 
