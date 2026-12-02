@@ -365,7 +365,7 @@ html[data-theme='dark'] .auth-login-error,html[data-theme='dark'] .auth-flow-err
 .auth-provider-btn:nth-child(4) { grid-column: 2 / span 2; }
 .auth-provider-btn:nth-child(5) { grid-column: 4 / span 2; }
 .auth-provider-btn:nth-child(6) { grid-column: 3 / span 2; }
-.auth-provider-btn { min-width: 0; min-height: 43px; padding: 7px 8px; display: flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); color: var(--ink); font-family: inherit; font-size: 11px; font-weight: 600; line-height: 1.2; cursor: pointer; transition: border-color .15s, background .15s, transform .15s; }
+.auth-provider-btn { grid-column: span 2; min-width: 0; min-height: 43px; padding: 7px 8px; display: flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); color: var(--ink); font-family: inherit; font-size: 11px; font-weight: 600; line-height: 1.2; cursor: pointer; transition: border-color .15s, background .15s, transform .15s; }
 .auth-provider-btn:hover:not(:disabled) { border-color: var(--g); background: var(--soft); transform: translateY(-1px); }
 .auth-provider-btn:focus-visible,.auth-flow-text-button:focus-visible { outline: 2px solid var(--g); outline-offset: 2px; }
 .auth-provider-btn:disabled { opacity: .65; cursor: wait; }
