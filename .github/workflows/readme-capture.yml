@@ -19,8 +19,14 @@ jobs:
           node-version: '22'
       - name: Install browser tooling
         run: |
-          npm install --prefix "$RUNNER_TEMP/preview-tools" --no-audit --no-fund playwright@1.58.2
-          "$RUNNER_TEMP/preview-tools/node_modules/.bin/playwright" install --with-deps chromium
+          set -o pipefail
+          {
+            npm install --prefix "$RUNNER_TEMP/preview-tools" --no-audit --no-fund playwright@1.58.2 &&
+            "$RUNNER_TEMP/preview-tools/node_modules/.bin/playwright" install ffmpeg
+          } 2>&1 | tee "$RUNNER_TEMP/browser-install.log" || {
+            while IFS= read -r line; do printf '::error::%s\n' "$line"; done < <(tail -n 18 "$RUNNER_TEMP/browser-install.log")
+            exit 1
+          }
       - name: Start the seeded demo
         run: |
           cp .env.example .env
@@ -35,7 +41,10 @@ jobs:
       - name: Capture screenshots and walkthrough
         run: |
           export NODE_PATH="$RUNNER_TEMP/preview-tools/node_modules"
-          node .github/readme-capture.cjs
+          node .github/readme-capture.cjs 2> >(tee "$RUNNER_TEMP/capture-errors.log" >&2) || {
+            while IFS= read -r line; do printf '::error::%s\n' "$line"; done < "$RUNNER_TEMP/capture-errors.log"
+            exit 1
+          }
           ffmpeg -hide_banner -loglevel error -i recordings/walkthrough.webm -c:v libx264 -preset slow -crf 26 -pix_fmt yuv420p -movflags +faststart -an preview/walkthrough.mp4
           ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 preview/walkthrough.mp4
       - uses: actions/upload-artifact@v4
