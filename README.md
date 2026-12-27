@@ -4,6 +4,18 @@
 
 Orbito HR gives growing teams one role-aware workspace to manage people, coordinate work, and stay connected. It brings HR workflows and everyday team operations together, with clear approvals, permissions, and an audit trail.
 
+## Preview
+
+[Explore the interactive design preview](https://alirezakar.github.io/staff.hefco.ir/). It uses sample data and simulates actions in the browser.
+
+[Watch the walkthrough (MP4)](docs/preview/walkthrough.mp4?raw=true) to see an HR reviewer open a pending task and approve it in the seeded demo workspace.
+
+https://github.com/user-attachments/assets/2390d772-6793-41cd-b053-b839b57fe120
+
+| Dashboard | Task board | Task review |
+| --- | --- | --- |
+| ![Orbito HR dashboard with seeded demo data](docs/preview/dashboard.png) | ![Task board with a contractor onboarding task pending approval](docs/preview/task-board.png) | ![Task detail showing the approval controls](docs/preview/task-review.png) |
+
 ## What it offers
 
 - **People and organization management** — staff directory, reporting structure, teams, and memberships.
