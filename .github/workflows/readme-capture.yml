@@ -1,0 +1,49 @@
+name: Capture README media
+on:
+  push:
+    branches:
+      - docs/readme-preview
+    paths:
+      - .github/workflows/readme-capture.yml
+      - .github/readme-capture.cjs
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/preview-tools" --no-audit --no-fund playwright@1.58.2
+          "$RUNNER_TEMP/preview-tools/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Start the seeded demo
+        run: |
+          cp .env.example .env
+          docker compose up -d --build nginx
+          for attempt in {1..90}; do
+            if curl -fsS http://127.0.0.1:8080/ >/dev/null && docker compose exec -T backend python manage.py seed_demo; then
+              exit 0
+            fi
+            sleep 3
+          done
+          exit 1
+      - name: Capture screenshots and walkthrough
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/preview-tools/node_modules"
+          node .github/readme-capture.cjs
+          ffmpeg -hide_banner -loglevel error -i recordings/walkthrough.webm -c:v libx264 -preset slow -crf 26 -pix_fmt yuv420p -movflags +faststart -an preview/walkthrough.mp4
+          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 preview/walkthrough.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: readme-preview
+          path: preview/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Show demo logs on failure
+        if: failure()
+        run: docker compose logs --tail=80 backend frontend nginx
