@@ -10,6 +10,8 @@ Orbito HR gives growing teams one role-aware workspace to manage people, coordin
 
 [Watch the walkthrough (MP4)](docs/preview/walkthrough.mp4?raw=true) to see an HR reviewer open a pending task and approve it in the seeded demo workspace.
 
+https://github.com/user-attachments/assets/2390d772-6793-41cd-b053-b839b57fe120
+
 | Dashboard | Task board | Task review |
 | --- | --- | --- |
 | ![Orbito HR dashboard with seeded demo data](docs/preview/dashboard.png) | ![Task board with a contractor onboarding task pending approval](docs/preview/task-board.png) | ![Task detail showing the approval controls](docs/preview/task-review.png) |
