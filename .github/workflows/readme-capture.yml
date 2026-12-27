@@ -7,7 +7,7 @@ on:
       - .github/workflows/readme-capture.yml
       - .github/readme-capture.cjs
 permissions:
-  contents: read
+  contents: write
 jobs:
   capture:
     runs-on: ubuntu-24.04
@@ -17,6 +17,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Install browser tooling
         run: |
           set -o pipefail
@@ -28,14 +31,36 @@ jobs:
             exit 1
           }
       - name: Start the seeded demo
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.readme_capture
+          DJANGO_SECRET_KEY: readme-capture-local-only-key-for-the-disposable-runner
+          ALLOWED_HOSTS: localhost,127.0.0.1
+          FRONTEND_BASE_URL: http://127.0.0.1:8080
         run: |
-          cp .env.example .env
-          docker compose up -d --build nginx
-          for attempt in {1..90}; do
-            if curl -fsS http://127.0.0.1:8080/ >/dev/null && docker compose exec -T backend python manage.py seed_demo; then
+          python -m pip install -r backend/requirements/base.txt
+          npm --prefix frontend ci --no-audit --no-fund
+          npm --prefix frontend run build
+          cat > backend/config/settings/readme_capture.py <<'PY'
+          import os
+          from .test import *
+          DATABASES["default"]["NAME"] = os.path.join(os.environ["RUNNER_TEMP"], "orbito-demo.sqlite3")
+          EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+          ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
+          SESSION_COOKIE_SECURE = False
+          CSRF_COOKIE_SECURE = False
+          PY
+          (
+            cd backend
+            python manage.py migrate --noinput
+            python manage.py seed_demo
+            python -m uvicorn config.asgi:application --host 127.0.0.1 --port 8001
+          ) >"$RUNNER_TEMP/orbito-backend.log" 2>&1 &
+          python serve_preview.py >"$RUNNER_TEMP/orbito-frontend.log" 2>&1 &
+          for attempt in {1..45}; do
+            if curl -fsS http://127.0.0.1:8080/ >/dev/null && curl -sS http://127.0.0.1:8001/api/auth/me/ >/dev/null; then
               exit 0
             fi
-            sleep 3
+            sleep 2
           done
           exit 1
       - name: Capture screenshots and walkthrough
@@ -45,6 +70,12 @@ jobs:
             while IFS= read -r line; do printf '::error::%s\n' "$line"; done < "$RUNNER_TEMP/capture-errors.log"
             exit 1
           }
+      - name: Encode the walkthrough
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
           ffmpeg -hide_banner -loglevel error -i recordings/walkthrough.webm -c:v libx264 -preset slow -crf 26 -pix_fmt yuv420p -movflags +faststart -an preview/walkthrough.mp4
           ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 preview/walkthrough.mp4
       - uses: actions/upload-artifact@v4
@@ -53,6 +84,19 @@ jobs:
           path: preview/
           if-no-files-found: error
           retention-days: 7
+      - name: Save preview media to the review branch
+        run: |
+          mkdir -p docs/preview
+          cp preview/*.png preview/walkthrough.mp4 docs/preview/
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- docs/preview
+          git commit -m 'Add the recorded README preview media'
+          git push origin HEAD:refs/heads/docs/readme-preview
       - name: Show demo logs on failure
         if: failure()
-        run: docker compose logs --tail=80 backend frontend nginx
+        run: |
+          for log in "$RUNNER_TEMP"/orbito-*.log; do
+            test -f "$log" || continue
+            while IFS= read -r line; do printf '::notice::%s\n' "$line"; done < <(tail -n 25 "$log")
+          done
